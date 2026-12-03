@@ -7,7 +7,7 @@ by their name prefix, plus a few quality-of-life fixes for using Slack in the br
 
 日本語版は [README.ja.md](README.ja.md) にあります。
 
-```
+```text
 # general
 # proj┬/
 #     ├dev┬backend
@@ -130,7 +130,7 @@ please make that call for your own organisation.
 - Grouping is positional: it only works when related channels sit next to each other, i.e.
   with the sidebar sorted alphabetically.
 
-The grouping rules live in [`src/grouping.js`](src/grouping.js) as a pure function with no DOM
+The grouping rules live in [`src/lib/grouping.js`](src/lib/grouping.js) as a pure function with no DOM
 access, and are covered by [`test/grouping.test.js`](test/grouping.test.js).
 
 ## Swapping a mention for a group mention
@@ -144,7 +144,7 @@ official API. Only the fetch script uses the token; the extension never sees it 
 2. Store the Bot User OAuth Token in a password manager (not in a file or your shell history)
 3. Run the fetch script from the repository root. It writes `data/usergroups.json` (git-ignored)
 
-   ```
+   ```text
    SLACK_USERGROUPS_TOKEN="$(op read 'op://<vault>/<item>/credential')" node tools/fetch-usergroups.mjs
    ```
 
@@ -237,7 +237,7 @@ Assumption: Slack writes the channel name into `.p-channel_sidebar__name` as pla
 
 ## Development
 
-```
+```text
 npm test                      # node --test, no dependencies
 # load the extension into a real browser and check the options page and the menu (never contacts Slack)
 TABANE_TEST_BROWSER="<Chrome for Testing binary>" node --test test/extension-browser.test.js

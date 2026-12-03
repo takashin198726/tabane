@@ -5,7 +5,7 @@ Slack のサイドバーのチャンネルを、名前の接頭辞で**多階層
 
 English version: [README.md](README.md)
 
-```
+```text
 # general
 # proj┬/
 #     ├dev┬backend
@@ -115,7 +115,7 @@ Chrome 111 以降が必要です（`"world": "MAIN"` のコンテンツスクリ
 - 位置ベースの処理なので、関連チャンネルが隣り合っている必要があります。サイドバーを
   アルファベット順にしてください。
 
-グルーピングのルールは DOM に触らない純粋関数 [`src/grouping.js`](src/grouping.js) にあり、
+グルーピングのルールは DOM に触らない純粋関数 [`src/lib/grouping.js`](src/lib/grouping.js) にあり、
 [`test/grouping.test.js`](test/grouping.test.js) でテストしています。
 
 ## グループメンションへの差し替え
@@ -129,7 +129,7 @@ Chrome 111 以降が必要です（`"world": "MAIN"` のコンテンツスクリ
 2. Bot User OAuth Token をパスワードマネージャに保存する（ファイルやシェルの履歴に残さない）
 3. リポジトリのルートで取得スクリプトを実行する。`data/usergroups.json` ができる（git の管理外）
 
-   ```
+   ```text
    SLACK_USERGROUPS_TOKEN="$(op read 'op://<vault>/<item>/credential')" node tools/fetch-usergroups.mjs
    ```
 
@@ -219,7 +219,7 @@ Slack 拡張の死因はいつも同じで、Slack がマークアップを変�
 
 ## 開発
 
-```
+```text
 npm test                      # node --test。依存パッケージなし
 # 拡張を実ブラウザに読み込んで、オプションページとメニューを確かめる（Slack には接続しない）
 TABANE_TEST_BROWSER="<Chrome for Testing binary>" node --test test/extension-browser.test.js
