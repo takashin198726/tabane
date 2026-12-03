@@ -122,6 +122,32 @@ people kept by the extension; picking it expands into an individual mention of e
 - Expanding someone who is not in the channel does not reach them (as with any individual mention in Slack)
 - With the "swap a mention" setting off, rosters are off too
 
+## Adapting it to your organization
+
+What differs from one organization to the next can live in files upstream does not have, so a fork rarely
+collides with upstream changes (reasoning in
+[ADR-0003](docs/decisions/0003-organization-differences-outside-upstream-files.md), in Japanese).
+
+| What you want to change | Where it goes | Change to upstream files |
+|---|---|---|
+| Where rosters are built from, where they are delivered, your organization's ids | `tabane.config.mjs` (start from [`tabane.config.example.mjs`](tabane.config.example.mjs)) | none |
+| Where the extension reads rosters from | a file with your source, plus `ROSTER_SOURCES` in [`src/lib/roster-sources.js`](src/lib/roster-sources.js) | two lines: the import and the entry |
+
+Building and delivering rosters:
+
+1. Copy `tabane.config.example.mjs` to `tabane.config.mjs`. It is git-ignored; to track it in a fork, use `git add -f tabane.config.mjs`
+2. Make `source` a function that returns the rosters from your own directory (an identity provider, Slack, …), and list the functions
+   that deliver them in `sinks`. They may be imported from files of your own. Keep tokens out of the file: read them from the environment inside the function
+3. Run `node tools/build-rosters.mjs --check`. If the extension would drop any roster, it stops and names the place and the roster. Nothing is delivered
+4. Run `node tools/build-rosters.mjs`. The checked rosters are handed to each sink in order
+
+- For now the extension reads only the rosters each person saved from the composer. The path by which it reads delivered rosters
+  (`chrome.storage.managed`, for example) is added after a trial with an MDM (the open question in
+  [ADR-0002](docs/decisions/0002-rosters-expand-to-individual-mentions.md))
+- The only sink provided is `jsonFile`, which writes the checked rosters as JSON
+- A result without a single roster is not delivered, so that a failed lookup cannot erase the rosters handed out before
+- The config is run as code. Do not pass a file you do not trust to `--config`
+
 ## Slack DOM dependencies
 
 Every Slack extension dies the same way: Slack changes its markup and nobody updates the
@@ -163,6 +189,7 @@ TABANE_TEST_BROWSER="<Chrome for Testing binary>" node --test test/extension-bro
 python3 -m http.server 8765   # then open http://localhost:8765/test/fixture/
 python3 tools/make-icons.py   # regenerate icons (needs Pillow)
 node tools/fetch-usergroups.mjs   # fetch the user group directory (needs SLACK_USERGROUPS_TOKEN)
+node tools/build-rosters.mjs --check   # build and check the rosters to hand out (needs tabane.config.mjs)
 ```
 
 `test/fixture/index.html` is a fake Slack sidebar with buttons that simulate what Slack does

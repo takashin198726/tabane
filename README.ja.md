@@ -113,6 +113,30 @@ Slack のユーザーグループにはゲストを入れられず、ゲスト�
 - チャンネルにいない人を展開しても、その人には届きません（Slack の個人メンションの仕様どおり）
 - 設定の「入力欄のメンションをクリックして…」が OFF のときは、名簿も動きません
 
+## 自社向けに変える
+
+会社ごとに違うものは、上流に無いファイルに置けます。fork しても、上流の更新と重なりにくくなります
+（判断の経緯は [ADR-0003](docs/decisions/0003-organization-differences-outside-upstream-files.md)）。
+
+| 変えたいもの | 置き場所 | 上流のファイルへの変更 |
+|---|---|---|
+| 名簿をどこから作るか、どこへ配るか、会社固有の ID | `tabane.config.mjs`（見本は [`tabane.config.example.mjs`](tabane.config.example.mjs)） | なし |
+| 拡張が名簿をどこから読むか | ソースを書いたファイルと、[`src/lib/roster-sources.js`](src/lib/roster-sources.js) の `ROSTER_SOURCES` | import と登録の 2 行 |
+
+名簿を作って配る手順:
+
+1. `tabane.config.example.mjs` を `tabane.config.mjs` に写す。git の管理外なので、fork で管理するなら `git add -f tabane.config.mjs` を使う
+2. `source` を、自社の取得元（IdP、Slack など）から名簿を返す関数に書き換える。`sinks` には配り先の関数を並べる。
+   関数は別のファイルに書いて import してもよい。トークンはファイルに書かず、関数の中で環境変数から読む
+3. `node tools/build-rosters.mjs --check` を実行する。拡張が落とす名簿があれば、場所と名簿名を挙げて止まる。何も配らない
+4. `node tools/build-rosters.mjs` を実行する。検査を通った名簿が、`sinks` の順に渡る
+
+- 拡張が読むのは、いまは各自が入力欄から登録した名簿だけです。配った名簿を拡張が読む経路（`chrome.storage.managed` など）は、
+  MDM での試験のあとで足します（[ADR-0002](docs/decisions/0002-rosters-expand-to-individual-mentions.md) の「未決」）
+- 用意している出力先は `jsonFile`（検査済みの名簿を JSON で書く）だけです
+- 名簿が 1 つも無い結果は配りません。取得の失敗で、配布済みの名簿を消さないためです
+- 設定ファイルはコードとして実行されます。出どころの分からないファイルを `--config` に渡さないでください
+
 ## Slack DOM への依存
 
 Slack 拡張の死因はいつも同じで、Slack がマークアップを変え、誰もセレクタを直さないことです。
@@ -153,6 +177,7 @@ TABANE_TEST_BROWSER="<Chrome for Testing binary>" node --test test/extension-bro
 python3 -m http.server 8765   # http://localhost:8765/test/fixture/ を開く
 python3 tools/make-icons.py   # アイコン再生成（Pillow が必要）
 node tools/fetch-usergroups.mjs   # ユーザーグループの対応表を取得（SLACK_USERGROUPS_TOKEN が必要）
+node tools/build-rosters.mjs --check   # 配る名簿を作って検査する（tabane.config.mjs が必要）
 ```
 
 `test/fixture/index.html` は模擬 Slack サイドバーで、Slack が実行時にやること（行の再利用・
