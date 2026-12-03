@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "tabane managed roster PoC",
+  "version": "0.0.2",
+  "description": "Shows what chrome.storage.managed holds. For checking that a roster policy reaches an extension; not part of tabane itself.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtpM4VEzwu5wH4R+cxaV37Y9vNmABGAWTTElD1pJHam+VHoaq7MEmV2xEpi46w6SdNQvxIW0I1zpD0eaTPMKgIsB0o1YHPx3WdgV7hwHWjjl9EsQZeCzzWvxSr3tbcPhMvAc4W0Iit2fLYaiJALO5RkpYSUdFdyeu/IAemzxbyrL+Odo0/rsquQ+6D0y6VSqFBTUJQ7HAFhzSHp9qpYbyAck5kSqET+zVe7DslXa2KJZH+wMeU8hTQ9m6clcF/viAc+NKVXdGurYYA//nydWCjWuw6nkFxIwOcVn1Y0PiEDiR5e0T1czLTeGcJCMEk1FghCO6I6MInogQJPV/VnlBLQIDAQAB",
+  "permissions": [
+    "storage"
+  ],
+  "storage": {
+    "managed_schema": "schema.json"
+  },
+  "background": {
+    "service_worker": "sw.js"
+  },
+  "action": {
+    "default_title": "Open the PoC page"
+  }
+}
