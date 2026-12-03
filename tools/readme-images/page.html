@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>stand-in for the README images</title>
+<!--
+  A stand-in for Slack's client, for the README images only (tools/readme-images/make.mjs).
+  It carries the class names and data-* attributes the content scripts look for, and nothing
+  of Slack's own code or artwork. Every workspace, channel, person and message here is made up.
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; font: 15px/1.45 -apple-system, "Helvetica Neue", "Hiragino Sans", sans-serif; color: #1d1c1d; background: #fff; overflow: hidden; }
+  button { font: inherit; }
+
+  .rail { flex: none; width: 76px; padding: 12px 0; background: #171b2e; color: #c9cde0; text-align: center; font-size: 10px; }
+  .rail .workspace { width: 36px; height: 36px; margin: 0 auto 14px; border-radius: 9px; background: #7c8cf8; color: #fff; font-size: 16px; font-weight: 700; line-height: 36px; }
+  .p-tab_rail__button { position: relative; display: block; width: 100%; padding: 6px 0 8px; border: 0; background: none; color: inherit; }
+  .p-tab_rail__button i { display: block; width: 30px; height: 30px; margin: 0 auto 3px; border-radius: 8px; background: rgba(255, 255, 255, 0.1); font-style: normal; font-size: 15px; line-height: 30px; }
+  .p-tab_rail__button.current i { background: rgba(255, 255, 255, 0.28); color: #fff; }
+  .p-tab_rail__shortcut_hint { position: absolute; top: 2px; right: 14px; font-size: 9px; opacity: 0.6; }
+
+  .sidebar { flex: none; width: 270px; background: #222842; color: #c3c8de; display: flex; flex-direction: column; }
+  .sidebar h1 { margin: 0; padding: 14px 16px 12px; color: #fff; font-size: 17px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+  .banner__d3m0 { margin: 10px 12px 0; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 13px; }
+  .p-channel_sidebar__static_list { flex: 1; padding-top: 8px; }
+  .c-virtual_list__scroll_container { position: relative; }
+  [role="listitem"] { position: absolute; left: 0; right: 0; padding: 3px 16px; white-space: nowrap; }
+  [role="listitem"].heading { padding-top: 10px; color: #9aa1c0; font-size: 13px; }
+  .p-channel_sidebar__channel { display: flex; align-items: center; }
+  .p-channel_sidebar__channel::before { content: "#"; flex: none; width: 18px; opacity: 0.6; }
+  [data-qa-channel-sidebar-channel-type="im"]::before { content: "●"; font-size: 9px; color: #5fd08d; opacity: 1; }
+  .p-channel_sidebar__name { flex: 1; overflow: hidden; }
+  .p-channel_sidebar__channel--unread .p-channel_sidebar__name { color: #fff; font-weight: 700; }
+  .p-channel_sidebar__channel.current { margin: 0 -8px; padding: 0 8px; border-radius: 6px; background: #4b5bd6; color: #fff; }
+  .p-channel_sidebar__badge { flex: none; padding: 0 7px; border-radius: 999px; background: #e01e5a; color: #fff; font-size: 11px; font-weight: 700; }
+
+  .pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .p-client__banners { padding: 8px 20px; background: #fff3c4; font-size: 13px; }
+  .p-client__banners a { color: #1264a3; }
+  .pane header { padding: 12px 20px; border-bottom: 1px solid #e3e3e6; font-size: 17px; font-weight: 700; }
+  .pane header small { margin-left: 10px; color: #76747a; font-size: 13px; font-weight: 400; }
+  .upsell__d3m0 { margin: 12px 20px 0; padding: 10px 14px; border: 1px solid #d9d2f5; border-radius: 8px; background: #f4f1ff; font-size: 13px; }
+  .messages { flex: 1; padding: 26px 8px 0; }
+  [data-qa="message_container"] { position: relative; display: grid; grid-template-columns: 36px 1fr; column-gap: 10px; padding: 8px 12px; border-radius: 8px; }
+  [data-qa="message_container"]:hover { background: #f6f6f8; }
+  .avatar { grid-row: span 2; width: 36px; height: 36px; border-radius: 8px; color: #fff; font-weight: 700; line-height: 36px; text-align: center; }
+  .c-message__sender { font-weight: 700; }
+  .c-timestamp { margin-left: 8px; color: #76747a; font-size: 12px; text-decoration: none; }
+  .p-rich_text_block { grid-column: 2; }
+  .p-rich_text_block a { color: #1264a3; }
+  code { padding: 1px 4px; border: 1px solid #e0dde2; border-radius: 3px; background: #f6f5f7; color: #c0264c; font: 12px/1.5 Menlo, Consolas, monospace; }
+  pre.c-mrkdwn__pre { margin: 6px 0; padding: 8px 10px; border: 1px solid #e0dde2; border-radius: 4px; background: #f6f5f7; font: 12px/1.5 Menlo, Consolas, monospace; }
+  ul.p-rich_text_list { margin: 4px 0; padding-left: 22px; }
+  .c-member_slug, ts-mention { padding: 0 3px; border-radius: 3px; background: #e2effa; color: #1264a3; }
+  [data-qa="message-actions"] { position: absolute; top: -14px; right: 16px; display: none; padding: 2px; border: 1px solid #dcdce0; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+  [data-qa="message_container"]:hover [data-qa="message-actions"] { display: flex; }
+  .c-message_actions__button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 5px; background: none; color: #5a585e; cursor: pointer; }
+  .c-message_actions__button:hover { background: #ececef; }
+
+  .composer { margin: 10px 20px 18px; border: 1px solid #b9b8bd; border-radius: 9px; }
+  .ql-editor { min-height: 46px; padding: 11px 14px; outline: none; }
+  .ql-editor p { margin: 0; }
+  ts-mention { cursor: pointer; }
+  .composer footer { padding: 6px 14px; border-top: 1px solid #ececef; color: #9a989e; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<nav class="rail p-tab_rail">
+  <div class="workspace">D</div>
+  <button class="p-tab_rail__button current" data-qa="tab_rail_home_button"><i>⌂</i>ホーム<span class="p-tab_rail__shortcut_hint">1</span></button>
+  <button class="p-tab_rail__button" data-qa="tab_rail_dms_button"><i>✉</i>DM<span class="p-tab_rail__shortcut_hint">2</span></button>
+  <button class="p-tab_rail__button" data-qa="tab_rail_activity_button"><i>◔</i>アクティビティ<span class="p-tab_rail__shortcut_hint">3</span></button>
+  <button class="p-tab_rail__button" data-qa="tab_rail_files_button"><i>▤</i>ファイル<span class="p-tab_rail__shortcut_hint">4</span></button>
+  <button class="p-tab_rail__button" data-qa="tab_rail_later_button"><i>⚑</i>後で<span class="p-tab_rail__shortcut_hint">5</span></button>
+</nav>
+
+<aside class="sidebar">
+  <h1>Demo Workspace</h1>
+  <div class="banner__d3m0">⏳ トライアル期間はあと 3 日です ›</div>
+  <div class="banner__d3m0">重要なアイテムをここにドラッグ＆ドロップします</div>
+  <div class="p-channel_sidebar__static_list">
+    <div class="c-virtual_list__scroll_container" id="list"></div>
+  </div>
+</aside>
+
+<main class="pane">
+  <div class="p-client__banners">🔔 通知を受け取りたい場合には、ブラウザに許可を与えてください。 <a href="#">通知を有効にする</a></div>
+  <header><span data-qa="channel_name">proj-atlas-dev-api</span><small>Atlas の API を作るチャンネル</small></header>
+  <div class="upsell__d3m0">✨ 有料プランにアップグレードすると、過去のメッセージをすべて検索できます</div>
+
+  <div class="messages">
+    <div data-qa="message_container" data-msg-ts="1700000000.000100">
+      <div class="avatar" style="background:#e8912d">H</div>
+      <div><span class="c-message__sender" data-qa="message_sender_name">Haru</span><a class="c-link c-timestamp" href="https://demo.invalid/archives/C0DEMO0001/p1700000000000100" data-ts="1700000000.000100">10:02</a></div>
+      <div class="p-rich_text_block">
+        <div class="p-rich_text_section">昨日のデプロイ失敗の原因は <code data-stringify-type="code">config.yml</code> の <b data-stringify-type="bold">typo</b> でした。詳細は <a class="c-link" href="https://example.com/notes/42" data-stringify-link="https://example.com/notes/42">障害メモ</a> にあります。</div>
+        <pre class="c-mrkdwn__pre" data-stringify-type="pre">retry: 3
+timeout: 30</pre>
+        <ul class="p-rich_text_list" data-stringify-type="unordered-list"><li data-stringify-indent="0">CI に lint を足す</li><li data-stringify-indent="0">レビューを必須にする</li></ul>
+      </div>
+      <div class="c-message_actions__group" data-qa="message-actions" role="group">
+        <div class="c-message_actions__overflow_item"><button class="c-message_actions__button" data-qa="add_reaction" aria-label="リアクションする">☺</button></div>
+        <div class="c-message_actions__overflow_item"><button class="c-message_actions__button" data-qa="start_thread" aria-label="スレッドで返信する">↩</button></div>
+        <div class="c-message_actions__overflow_item"><button class="c-message_actions__button" data-qa="share_message" aria-label="転送する">➦</button></div>
+        <div class="c-message_actions__overflow_item"><button class="c-message_actions__button" data-qa="later" aria-label="後で保存する">⚑</button></div>
+        <div class="c-message_actions__overflow_item"><button class="c-message_actions__button" data-qa="more_message_actions" aria-label="その他">⋮</button></div>
+      </div>
+    </div>
+
+    <div data-qa="message_container" data-msg-ts="1700000180.000200">
+      <div class="avatar" style="background:#2f9e8f">M</div>
+      <div><span class="c-message__sender" data-qa="message_sender_name">Mio</span><a class="c-link c-timestamp" href="https://demo.invalid/archives/C0DEMO0001/p1700000180000200" data-ts="1700000180.000200">10:05</a></div>
+      <div class="p-rich_text_block">
+        <div class="p-rich_text_section">ありがとうございます。<a class="c-link c-member_slug" href="https://demo.invalid/team/U0DEMOREN" data-stringify-type="mention" data-stringify-label="@Ren">@Ren</a> 修正のレビューをお願いします。</div>
+      </div>
+      <div class="c-message_actions__group" data-qa="message-actions" role="group">
+        <div class="c-message_actions__overflow_item"><button class="c-message_actions__button" data-qa="add_reaction" aria-label="リアクションする">☺</button></div>
+        <div class="c-message_actions__overflow_item"><button class="c-message_actions__button" data-qa="start_thread" aria-label="スレッドで返信する">↩</button></div>
+        <div class="c-message_actions__overflow_item"><button class="c-message_actions__button" data-qa="more_message_actions" aria-label="その他">⋮</button></div>
+      </div>
+    </div>
+
+    <div data-qa="message_container" data-msg-ts="1700000420.000300">
+      <div class="avatar" style="background:#8b6fd6">R</div>
+      <div><span class="c-message__sender" data-qa="message_sender_name">Ren</span><a class="c-link c-timestamp" href="https://demo.invalid/archives/C0DEMO0001/p1700000420000300" data-ts="1700000420.000300">10:09</a></div>
+      <div class="p-rich_text_block">
+        <div class="p-rich_text_section">見ました。問題ありません。</div>
+      </div>
+      <div class="c-message_actions__group" data-qa="message-actions" role="group">
+        <div class="c-message_actions__overflow_item"><button class="c-message_actions__button" data-qa="add_reaction" aria-label="リアクションする">☺</button></div>
+        <div class="c-message_actions__overflow_item"><button class="c-message_actions__button" data-qa="more_message_actions" aria-label="その他">⋮</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="composer">
+    <div class="ql-container">
+      <div class="ql-editor" contenteditable="true" spellcheck="false"><p><ts-mention data-id="U0DEMOHARU" data-label="@Haru" spellcheck="false">@Haru</ts-mention> <ts-mention data-id="U0DEMOMIO" data-label="@Mio" spellcheck="false">@Mio</ts-mention> <ts-mention data-id="U0DEMOREN" data-label="@Ren" spellcheck="false">@Ren</ts-mention> 明日のリリース判定をお願いします</p></div>
+    </div>
+    <footer>#proj-atlas-dev-api へのメッセージ</footer>
+  </div>
+</main>
+
+<script>
+  // The channel list is laid out the way Slack's virtual list is: rows placed absolutely with
+  // an inline top and height, inside a container of a fixed height.
+  const ROWS = [
+    ['general'],
+    ['help-hr'],
+    ['help-it'],
+    ['proj-atlas'],
+    ['proj-atlas-dev-api', { current: true }],
+    ['proj-atlas-dev-web', { unread: true, mentions: 2 }],
+    ['proj-atlas-ops'],
+    ['proj-borealis-design'],
+    ['proj-borealis-dev', { unread: true }],
+    ['random'],
+    ['team-data'],
+    ['team-sales-east'],
+    ['team-sales-west'],
+    ['ダイレクトメッセージ', { heading: true }],
+    ['Haru', { type: 'im' }],
+    ['Mio', { type: 'im' }],
+  ];
+  const ROW_HEIGHT = 28;
+  const list = document.getElementById('list');
+  ROWS.forEach(([name, { type = 'channel', heading = false, unread = false, mentions = 0, current = false } = {}], index) => {
+    const item = document.createElement('div');
+    item.setAttribute('role', 'listitem');
+    item.style.top = `${index * ROW_HEIGHT}px`;
+    item.style.height = `${ROW_HEIGHT}px`;
+    if (heading) {
+      item.className = 'heading';
+      item.textContent = name;
+    } else {
+      const channel = document.createElement('div');
+      channel.className = `p-channel_sidebar__channel${unread ? ' p-channel_sidebar__channel--unread' : ''}${current ? ' current' : ''}`;
+      channel.setAttribute('data-qa-channel-sidebar-channel-type', type);
+      const label = document.createElement('span');
+      label.className = 'p-channel_sidebar__name';
+      label.setAttribute('data-qa', `channel_sidebar_name_${name}`);
+      label.textContent = name;
+      channel.append(label);
+      if (mentions) {
+        const badge = document.createElement('span');
+        badge.className = 'p-channel_sidebar__badge';
+        badge.textContent = mentions;
+        channel.append(badge);
+      }
+      item.append(channel);
+    }
+    list.append(item);
+  });
+  list.style.height = `${ROWS.length * ROW_HEIGHT}px`;
+</script>
+</body>
+</html>

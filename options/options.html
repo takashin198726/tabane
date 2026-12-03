@@ -13,6 +13,10 @@
   p.note { color: #616061; font-size: 12px; margin: 6px 0 0; }
   fieldset { border: 0; padding: 0; margin: 0; }
   fieldset:disabled { opacity: .5; }
+  #rosters { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; }
+  #rosters li { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; }
+  #rosters .members { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #616061; }
+  #rosters .origin { color: #616061; border: 1px solid #c8c8c8; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -30,6 +34,12 @@
 <h2>メッセージ</h2>
 <label><input type="checkbox" data-path="copyMarkdown.enabled"> ホバーツールバーに「Markdown でコピー」を追加する</label>
 <p class="note">クリックで本文、Shift+クリックで引用元（投稿者・時刻・チャンネル・リンク）付き。スレッド枠のヘッダにはスレッド全体をコピーするボタンが付きます。Slack に貼り戻すと書式が保たれます。</p>
+
+<label><input type="checkbox" data-path="mentionGroups.enabled"> 入力欄のメンションをクリックして、所属するユーザーグループや名簿に差し替える</label>
+<p class="note">所属の対応表は <code>tools/fetch-usergroups.mjs</code> が作ります。拡張はトークンを持たず、Slack API も呼びません。</p>
+<p class="note" id="mention-groups-status" role="status"></p>
+<p class="note">ゲストを含む集まりは「名簿」にできます。入力欄にメンションを並べ、どれかをクリックして「この N 人を名簿に保存」を選びます。名簿に入っている人のメンションをクリックすると、全員の個人メンションに展開できます。</p>
+<ul id="rosters"></ul>
 
 <h2>ノイズ除去</h2>
 <label><input type="checkbox" data-path="noise.enabled"> ノイズ除去を使う</label>
