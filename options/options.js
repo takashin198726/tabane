@@ -112,7 +112,6 @@ function renderRosters(loaded) {
             }
             try {
               await source.remove(workspaceId, roster.name);
-              await refreshRosters();
             } catch (error) {
               members.textContent = '削除できませんでした。';
               console.warn(`[tabane] could not delete the roster (${source.id}):`, error);
