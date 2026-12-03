@@ -8,18 +8,17 @@
 // https://app.slack.com/client/T0AAA/C0AAA is answered here with a page that holds a composer
 // and three mentions. Slack's editor is not there, so expanding a roster is not covered.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { sleep, withBrowser } from '../tools/extension-browser.mjs';
 
 const BROWSER = process.env.TABANE_TEST_BROWSER;
 const skip = BROWSER ? false : 'set TABANE_TEST_BROWSER to a Chrome for Testing binary to run this';
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 const SLACK_URL = 'https://app.slack.com/client/T0AAA/C0AAA';
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const ROS = { id: 'U0ROS', label: '@Rosario' };
 const TIM = { id: 'U0TIM', label: '@Tim Guest' };
@@ -51,114 +50,30 @@ const MENU = `(() => {
 })()`;
 const INJECTED = `({ images: document.querySelectorAll('img').length, pwned: window.__pwn ?? null })`;
 
-// Starts the browser with the extension in extensionDir and hands run() the options page and
-// the stand-in Slack page. Closes the browser and removes its profile whatever happens.
+// Hands run() the options page and the stand-in Slack page of a browser with the extension in
+// extensionDir loaded.
 async function withExtension(extensionDir, run) {
-  const profile = mkdtempSync(join(tmpdir(), 'tabane-browser-test-'));
-  const chrome = spawn(BROWSER, [
-    `--user-data-dir=${profile}`, `--load-extension=${extensionDir}`, '--remote-debugging-port=0',
-    '--no-first-run', '--no-default-browser-check', '--headless=new', '--window-size=1200,800',
-  ], { stdio: 'ignore' });
-  const exited = new Promise((resolve) => chrome.once('exit', resolve));
-  try {
-    const portFile = join(profile, 'DevToolsActivePort');
-    for (let i = 0; i < 150 && !existsSync(portFile); i++) {
-      await sleep(100);
-    }
-    const [port, path] = readFileSync(portFile, 'utf8').trim().split('\n');
-    const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`);
-    await new Promise((resolve, reject) => {
-      ws.onopen = resolve;
-      ws.onerror = reject;
-    });
-    let next = 0;
-    const pending = new Map();
-    const handlers = [];
-    ws.onmessage = ({ data }) => {
-      const message = JSON.parse(data);
-      if (message.id) {
-        pending.get(message.id)?.(message);
-        pending.delete(message.id);
-      } else {
-        handlers.forEach((handler) => handler(message));
-      }
-    };
-    const send = (method, params = {}, sessionId) =>
-      new Promise((resolve) => {
-        next += 1;
-        pending.set(next, resolve);
-        ws.send(JSON.stringify({ id: next, method, params, sessionId }));
-      });
-    const attach = async (url) => {
-      const { result: { targetId } } = await send('Target.createTarget', { url });
-      const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
-      const evaluate = async (expression) => {
-        const { result } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
-        if (result?.exceptionDetails) {
-          throw new Error(result.exceptionDetails.exception?.description ?? JSON.stringify(result.exceptionDetails));
-        }
-        return result?.result?.value;
-      };
-      return { sessionId, evaluate };
-    };
-
-    let id;
-    for (let i = 0; i < 50 && !id; i++) {
-      const { result: { targetInfos } } = await send('Target.getTargets');
-      id = targetInfos.map((target) => /^chrome-extension:\/\/([a-p]{32})\/src\/background\.js$/.exec(target.url)?.[1]).find(Boolean);
-      if (!id) {
-        await sleep(200);
-      }
-    }
-    assert.ok(id, 'the extension did not load');
-
-    const options = await attach(`chrome-extension://${id}/options/options.html`);
-    const page = await attach('about:blank');
-    const consoleLines = [];
-    handlers.push((message) => {
-      if (message.sessionId !== page.sessionId) {
-        return;
-      }
-      if (message.method === 'Fetch.requestPaused') {
-        const isPage = message.params.request.url === SLACK_URL;
-        send('Fetch.fulfillRequest', {
-          requestId: message.params.requestId,
-          responseCode: isPage ? 200 : 404,
-          responseHeaders: [{ name: 'content-type', value: 'text/html; charset=utf-8' }],
-          body: Buffer.from(isPage ? PAGE : '').toString('base64'),
-        }, page.sessionId);
-      } else if (message.method === 'Runtime.consoleAPICalled') {
-        consoleLines.push(`${message.params.type}: ${message.params.args.map((arg) => arg.value ?? arg.description ?? '').join(' ')}`);
-      } else if (message.method === 'Runtime.exceptionThrown') {
-        consoleLines.push(`exception: ${message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text}`);
-      }
-    });
-    await send('Runtime.enable', {}, page.sessionId);
-    await send('Fetch.enable', { patterns: [{ urlPattern: 'https://app.slack.com/*' }] }, page.sessionId);
-
-    // A real click, which is what both content scripts insist on (event.isTrusted).
+  await withBrowser({ binary: BROWSER, extensionDir }, async ({ extensionId, open }) => {
+    const options = await open(`chrome-extension://${extensionId}/options/options.html`);
+    const page = await open('about:blank');
+    const consoleLines = await page.consoleLines();
+    await page.answer('https://app.slack.com/*', (url) => (url === SLACK_URL ? PAGE : null));
     const click = async (selector) => {
-      const at = await page.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
-      for (const type of ['mousePressed', 'mouseReleased']) {
-        await send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 }, page.sessionId);
-      }
-      await sleep(700);
-    };
-    const key = async (name, code) => {
-      for (const type of ['keyDown', 'keyUp']) {
-        await send('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code }, page.sessionId);
-      }
+      await page.click(selector);
       await sleep(700);
     };
     await run({
       options,
       page,
       click,
-      key,
       consoleLines,
-      type: (text) => send('Input.insertText', { text }, page.sessionId),
+      type: page.type,
+      key: async (name, code) => {
+        await page.key(name, code);
+        await sleep(700);
+      },
       openSlack: async () => {
-        await send('Page.navigate', { url: SLACK_URL }, page.sessionId);
+        await page.navigate(SLACK_URL);
         await sleep(2500);
       },
       menuFor: async (userId) => {
@@ -166,12 +81,7 @@ async function withExtension(extensionDir, run) {
         return page.evaluate(MENU);
       },
     });
-    await Promise.race([send('Browser.close'), sleep(2000)]);
-  } finally {
-    chrome.kill();
-    await Promise.race([exited, sleep(5000)]);
-    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-  }
+  });
 }
 
 const store = (rosters) => `chrome.storage.local.set(${JSON.stringify(rosters)}).then(() => 'stored')`;
