@@ -17,6 +17,61 @@ by their name prefix, plus a few quality-of-life fixes for using Slack in the br
 # random
 ```
 
+## What it looks like
+
+| Without the extension | With tabane (default settings) |
+|---|---|
+| ![Without the extension: channels in a flat list, with trial, hint and upgrade banners](docs/images/overview-before.png) | ![With tabane: channels as a prefix tree, banners gone](docs/images/overview-after.png) |
+
+Channels are bundled into a tree by prefix, and the trial, upgrade and hint banners are gone.
+The extension's own texts are in Japanese.
+
+**Folding** – click a group's `┬` to fold it into one row. If a hidden row is unread, the row turns
+bold and keeps a badge with the number of mentions.
+
+<img src="docs/images/folding.gif" width="270" alt="Clicking the glyph of the proj group folds it; clicking again opens it">
+
+**Copy as Markdown** – the button added to the hover toolbar puts the message on the clipboard as
+both Markdown and HTML.
+
+<img src="docs/images/copy-markdown.gif" width="834" alt="Hovering a message and pressing the Markdown button in the toolbar, which turns green">
+
+The Markdown the extension produced on that click (the actual output when the images were made; the button turns green when the write to the clipboard succeeded):
+
+````markdown
+昨日のデプロイ失敗の原因は `config.yml` の **typo** でした。詳細は [障害メモ](https://example.com/notes/42) にあります。
+
+```
+retry: 3
+timeout: 30
+```
+
+- CI に lint を足す
+- レビューを必須にする
+````
+
+**Swapping a mention** – click a person's mention in the composer to see the user groups
+(`@atlas-dev`) and the rosters (`リリース判定`) that person is in. Choosing one replaces the mention
+with the group mention, or expands it into a mention of every person on the roster.
+
+<img src="docs/images/mention-menu.png" width="834" alt="The menu after clicking @Haru in the composer: two user groups, one roster, and an action to save the three mentioned people as a roster">
+
+<details>
+<summary>Options page</summary>
+
+<img src="docs/images/options.png" width="640" alt="The options page: sidebar, messages, noise removal and workspace settings, and the saved rosters">
+
+</details>
+
+These are not screenshots of Slack. They are taken from a stand-in page
+([`tools/readme-images/page.html`](tools/readme-images/page.html)) with a made-up workspace, channels,
+people and messages, with this extension loaded as it is. The tree, the buttons, the menu and the
+options page are drawn by the extension, the mouse cursor is drawn in for the recording, and everything
+else belongs to the stand-in page. The banners of the stand-in page are made to match the extension's
+heuristic (a banner-like class name plus wording); what was checked on live Slack is in the table below. The workspace
+switcher column and what happens after choosing a menu item cannot be reproduced on the stand-in
+page, so they are not shown. `node tools/readme-images/make.mjs` makes the images again.
+
 ## Why this exists
 
 [yamadashy/slack-channels-grouping](https://github.com/yamadashy/slack-channels-grouping) does
@@ -190,6 +245,8 @@ python3 -m http.server 8765   # then open http://localhost:8765/test/fixture/
 python3 tools/make-icons.py   # regenerate icons (needs Pillow)
 node tools/fetch-usergroups.mjs   # fetch the user group directory (needs SLACK_USERGROUPS_TOKEN)
 node tools/build-rosters.mjs --check   # build and check the rosters to hand out (needs tabane.config.mjs)
+# make the README images again (needs ImageMagick; never contacts Slack)
+node tools/readme-images/make.mjs --browser "<Chrome for Testing binary>"
 ```
 
 `test/fixture/index.html` is a fake Slack sidebar with buttons that simulate what Slack does

@@ -15,6 +15,55 @@ English version: [README.md](README.md)
 # random
 ```
 
+## 画面
+
+| 拡張なし | tabane あり（初期設定） |
+|---|---|
+| ![拡張なし: チャンネルが平らに並び、トライアル・ヒント・アップグレードのバナーが出ている](docs/images/overview-before.png) | ![tabane あり: チャンネルが接頭辞のツリーになり、バナーが消えている](docs/images/overview-after.png) |
+
+チャンネルが接頭辞のツリーにまとまり、トライアル・アップグレード・ヒントのバナーが消えます。
+
+**折りたたみ** – グループの `┬` をクリックすると 1 行になります。隠れた行に未読があれば太字になり、メンション数のバッジが残ります。
+
+<img src="docs/images/folding.gif" width="270" alt="proj グループの罫線をクリックして折りたたみ、もう一度クリックして開く">
+
+**Markdown でコピー** – ホバーツールバーに足したボタンを押すと、メッセージが Markdown と HTML の両方でクリップボードに入ります。
+
+<img src="docs/images/copy-markdown.gif" width="834" alt="メッセージにカーソルを載せ、ツールバーの Markdown ボタンを押すと緑に変わる">
+
+上のクリックで拡張が書き出した Markdown（生成時の実際の出力。ボタンが緑になるのは、クリップボードへの書き込みが成功したとき）:
+
+````markdown
+昨日のデプロイ失敗の原因は `config.yml` の **typo** でした。詳細は [障害メモ](https://example.com/notes/42) にあります。
+
+```
+retry: 3
+timeout: 30
+```
+
+- CI に lint を足す
+- レビューを必須にする
+````
+
+**メンションの差し替え** – 入力欄の個人メンションをクリックすると、その人が入っているユーザーグループ（`@atlas-dev` など）と名簿（`リリース判定`）が出ます。
+選ぶと、そのメンションがグループメンションに置き換わるか、名簿の全員の個人メンションに展開されます。
+
+<img src="docs/images/mention-menu.png" width="834" alt="入力欄の @Haru をクリックして出たメニュー: ユーザーグループ 2 つ、名簿 1 つ、「この 3 人を名簿に保存」">
+
+<details>
+<summary>オプションページ</summary>
+
+<img src="docs/images/options.png" width="640" alt="オプションページ: サイドバー、メッセージ、ノイズ除去、ワークスペースの各設定と、保存した名簿の一覧">
+
+</details>
+
+画像は Slack の実画面ではありません。架空のワークスペース・チャンネル・人・メッセージで作った代用ページ
+（[`tools/readme-images/page.html`](tools/readme-images/page.html)）に、この拡張をそのまま読み込んで撮っています。
+ツリー・ボタン・メニュー・オプションページは拡張が描いたもの、マウスカーソルは撮影用に描き足したもの、それ以外は代用ページのものです。
+代用ページのバナーは、拡張の判定（バナーらしいクラス名と文言）に合うように作っています。実 Slack で確かめた範囲は下の機能表のとおりです。
+代用ページでは再現できないので、ワークスペース切替バーと、メニューを選んだあとの差し替え・展開は載せていません。
+`node tools/readme-images/make.mjs` で作り直せます。
+
 ## なぜ作ったか
 
 [yamadashy/slack-channels-grouping](https://github.com/yamadashy/slack-channels-grouping) は
@@ -178,6 +227,8 @@ python3 -m http.server 8765   # http://localhost:8765/test/fixture/ を開く
 python3 tools/make-icons.py   # アイコン再生成（Pillow が必要）
 node tools/fetch-usergroups.mjs   # ユーザーグループの対応表を取得（SLACK_USERGROUPS_TOKEN が必要）
 node tools/build-rosters.mjs --check   # 配る名簿を作って検査する（tabane.config.mjs が必要）
+# README の画像を作り直す（ImageMagick が必要。Slack には接続しない）
+node tools/readme-images/make.mjs --browser "<Chrome for Testing binary>"
 ```
 
 `test/fixture/index.html` は模擬 Slack サイドバーで、Slack が実行時にやること（行の再利用・
