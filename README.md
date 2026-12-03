@@ -34,8 +34,10 @@ no build step and no runtime dependencies, so that keeping up with Slack's DOM c
 | **Workspace switcher** – keeps Slack's own workspace column (one icon per signed-in workspace) always visible: a ChromeOS user agent makes Slack list every workspace, and CSS un-hides the column | `app.slack.com` | **Verified on live Slack** (2026-09-08, 6 workspaces) |
 | **Copy as Markdown** – a button in the message hover toolbar copies the message as GitHub-flavoured Markdown (`text/plain`) and as HTML (`text/html`) at the same time, so it pastes into Markdown editors as Markdown and back into Slack with its formatting. Shift+click adds a quoted source line (sender, time, channel, permalink). Forwarded messages copy as an attributed quote, and a button in the thread pane header copies the whole thread with one attribution line per reply | `app.slack.com` | Message, thread and forwarded-message copy **verified on live Slack** (2026-09-08) |
 | **Noise removal** – hides trial / upgrade / hint banners by heuristic (banner-like class name + wording, so promotions Slack adds later are caught too), plus per-item toggles for rail tabs, shortcut hints, toolbar buttons and the unread banner | `app.slack.com` | Heuristic **verified on live Slack** (hides Slack's hint banner); trial and notification banners verified against the fixture |
+| **Swap a mention for a group mention** – click a user mention in the composer to get a menu of the user groups that person belongs to; picking one replaces just that mention with the group mention. Who is in which group comes from a separate script that calls the Slack API; the extension holds no token ([setup](#swapping-a-mention-for-a-group-mention)) | `app.slack.com` (paid plans, which have user groups) | Menu, keyboard handling and the swap verified by injecting the scripts into a live Slack Developer Program sandbox (2026-12-02). **Not yet verified as a loaded extension, nor that the swapped mention notifies the group** |
+| **Roster mentions** – keep a gathering that includes guests as a "roster"; clicking the mention of anyone on it expands that mention into individual mentions of everyone. Rosters are saved from the mentions typed into the composer. No token, no API ([usage](#roster-mentions)) | `app.slack.com` | Saving, overwriting, expanding and keyboard handling verified by injecting the scripts into a live sandbox (2026-12-03). As a loaded extension, listing, deleting, the menu and saving verified in Chrome for Testing 143 on a stand-in page (2026-12-03). **Not yet verified: expanding on live Slack as a loaded extension, and that the expanded mentions notify** |
 
-Grouping, copy, noise removal and the workspace column are switched in the options page
+Grouping, copy, noise removal, the workspace column and the group-mention swap are switched in the options page
 (`chrome://extensions` → tabane → **Details** → **Extension options**). Open-in-browser and the
 ChromeOS user agent are always on.
 
@@ -76,6 +78,50 @@ please make that call for your own organisation.
 The grouping rules live in [`src/grouping.js`](src/grouping.js) as a pure function with no DOM
 access, and are covered by [`test/grouping.test.js`](test/grouping.test.js).
 
+## Swapping a mention for a group mention
+
+Slack's page does not reliably show who is in which user group, so that directory comes from the
+official API. Only the fetch script uses the token; the extension never sees it (see
+[ADR-0001](docs/decisions/0001-usergroup-directory-outside-the-extension.md), in Japanese).
+
+1. Create an app at [api.slack.com/apps](https://api.slack.com/apps), give it the single Bot Token Scope `usergroups:read`, and install it to the workspace.
+   For a workspace in an Enterprise org, add `channels:read` as well (and, to use it in private channels, `groups:read`, then add the app to those channels)
+2. Store the Bot User OAuth Token in a password manager (not in a file or your shell history)
+3. Run the fetch script from the repository root. It writes `data/usergroups.json` (git-ignored)
+
+   ```
+   SLACK_USERGROUPS_TOKEN="$(op read 'op://<vault>/<item>/credential')" node tools/fetch-usergroups.mjs
+   ```
+
+4. Open the Slack tab and click a user mention you have typed into the composer
+
+- The directory does not follow changes to groups or their members; run step 3 again when they change. The menu shows when the directory was fetched
+- For several workspaces, run step 3 once per workspace. Workspaces fetched earlier stay in the file.
+- In an Enterprise org, only the groups of the workspace that owns the channel on screen are offered (groups of other workspaces are not).
+  Channels created after the fetch, DMs, and the Threads and Activity views offer nothing. In a channel shared by several workspaces, each group is labelled with its workspace
+- If the fetch script stops naming `data/usergroups.json.lock`, follow its message: for "no longer running", delete that file and run again; for "still running", run again once the earlier run has finished
+- Without a directory, or for a person in no group, no groups are offered
+- Only a mouse click opens the menu. Nothing is selected when it opens: the up and down arrow keys select a group, and Enter or Space picks it. Any other key closes the menu and returns to the composer (that key is not typed)
+- If another mention follows the swapped one with no space in between, Slack's own mention autocomplete opens (Escape closes it)
+- Mentions of the same person placed next to each other with no space are not swapped (which one was meant cannot be told apart)
+
+## Roster mentions
+
+Slack user groups cannot contain guests, and guests cannot mention a group. A roster is a name plus a list of
+people kept by the extension; picking it expands into an individual mention of each person, which guests can use too
+(reasoning in [ADR-0002](docs/decisions/0002-rosters-expand-to-individual-mentions.md), in Japanese).
+
+1. Type mentions of two or more people into the composer
+2. Click any of them, choose "この N 人を名簿に保存" (save these N people as a roster) and name it (Enter or "保存"). Saving under an existing name overwrites it
+3. From then on, click the mention of anyone on the roster and pick the roster: that mention is replaced by individual mentions of everyone
+
+- People already mentioned in the composer are not repeated
+- Rosters live in this browser's `chrome.storage.local`, per workspace (per org in Enterprise). They are not shared with other devices or people. Delete them in the options page
+- A roster is a copy taken when it was saved. It does not follow display-name changes or people coming and going; save again under the same name
+- A roster holds 2 to 100 people. People whose display name contains control or invisible characters are left out (the count is shown on saving)
+- Expanding someone who is not in the channel does not reach them (as with any individual mention in Slack)
+- With the "swap a mention" setting off, rosters are off too
+
 ## Slack DOM dependencies
 
 Every Slack extension dies the same way: Slack changes its markup and nobody updates the
@@ -101,6 +147,9 @@ block at the top of the file, the noise rules live in `NOISE_RULES` in
 | copy `threadPane` / `threadHeader` | `[data-qa="threads_flexpane"]`, `.p-flexpane_header`, `[data-qa="secondary-header-more"]` | Thread pane; the copy-thread button goes before "more" |
 | noise rules | `[data-qa="tab_rail_*_button"]`, `.p-tab_rail__shortcut_hint`, `.p-message_pane__unread_banner`, … | Fixed hide rules, see `NOISE_RULES` in `src/lib/noise.js` |
 | noise heuristic | `[class*="banner"]`, `[class*="upsell"]`, `[class*="trial"]`, … + wording | Candidates for the trial / upsell / hint detection |
+| mention `composerMention` | `.ql-editor ts-mention` (`data-id`, `data-label`) | A mention in the composer. `data-id` is `U…` / `W…` for a person, `S…` for a user group. `data-label` is `@Display Name`; a roster stores the two |
+| mention `container` | the `__quill` property of `.ql-container` | Slack's editor (Quill) instance, reachable from the MAIN world only. A mention is text carrying the format `slackmention { id, label, mention, unverified }` |
+| (URL) | `/client/<T… or E…>/<C…>` | The workspace and channel on screen; in an Enterprise org this is the org id (`E…`), so the channel id narrows it down to a workspace |
 
 Assumption: Slack writes the channel name into `.p-channel_sidebar__name` as plain text
 (`textContent`), so when it re-renders a row our spans are replaced and the observer sees it.
@@ -109,8 +158,11 @@ Assumption: Slack writes the channel name into `.p-channel_sidebar__name` as pla
 
 ```
 npm test                      # node --test, no dependencies
+# load the extension into a real browser and check the options page and the menu (never contacts Slack)
+TABANE_TEST_BROWSER="<Chrome for Testing binary>" node --test test/extension-browser.test.js
 python3 -m http.server 8765   # then open http://localhost:8765/test/fixture/
 python3 tools/make-icons.py   # regenerate icons (needs Pillow)
+node tools/fetch-usergroups.mjs   # fetch the user group directory (needs SLACK_USERGROUPS_TOKEN)
 ```
 
 `test/fixture/index.html` is a fake Slack sidebar with buttons that simulate what Slack does

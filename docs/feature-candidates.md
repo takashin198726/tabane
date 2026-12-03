@@ -4,7 +4,7 @@ tabane に次に載せる機能を選ぶための調査メモ。既存拡張・u
 
 ## 評価の前提
 
-- **実装方式は content script + CSS/DOM 注入のみ**。Slack API・トークン・外部バックエンドは使わない
+- **実装方式は content script + CSS/DOM 注入のみ**。拡張は Slack API を呼ばず、トークンを持たない。外部バックエンドも使わない（2026-12-02 の [ADR-0001](decisions/0001-usergroup-directory-outside-the-extension.md) で、拡張の外のスクリプトが公式 API を呼ぶことは認めた）
 - **壊れにくさを最優先**。CSS だけ、または DOM を読むだけ（書き換えない）の機能ほど Slack の DOM 変更に強い
 - **維持されている既存拡張と正面から被るものは避ける**（Slack-Privacy-Extension、Neutral Face Emoji Tools、Slack Custom Emoji Manager など）
 - 用途は個人ワークスペース（未審査の拡張を業務 Slack に入れない、という決定は変わらず）

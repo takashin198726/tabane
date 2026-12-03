@@ -2,3 +2,5 @@
 node_modules/
 *.zip
 .claude/settings.local.json
+data/
+.claude/worktrees/
