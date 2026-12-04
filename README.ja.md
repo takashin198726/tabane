@@ -128,17 +128,28 @@ Chrome 111 以降が必要です（`"world": "MAIN"` のコンテンツスクリ
 
 1. [api.slack.com/apps](https://api.slack.com/apps) でアプリを作り、Bot Token Scopes に `usergroups:read` だけを付けてワークスペースにインストールする。
    Enterprise 組織のワークスペースでは `channels:read` も付ける（プライベートチャンネルでも使うなら `groups:read` も付け、そのチャンネルにアプリを追加する）
-2. Bot User OAuth Token をパスワードマネージャに保存する（ファイルやシェルの履歴に残さない）
-3. リポジトリのルートで取得スクリプトを実行する。`data/usergroups.json` ができる（git の管理外）
+2. リポジトリのルートで、Bot User OAuth Token を一度だけスクリプトに渡す。macOS がプロンプトで尋ね（貼り付けても表示されない）、
+   ログインキーチェーンに保存する。トークンはファイルにも、コマンドの引数にも、シェルの履歴にも残らない
 
    ```text
-   SLACK_USERGROUPS_TOKEN="$(op read 'op://<vault>/<item>/credential')" node tools/fetch-usergroups.mjs
+   node tools/fetch-usergroups.mjs --save-token
+   ```
+
+3. 取得スクリプトを実行する。`data/usergroups.json` ができる（git の管理外）
+
+   ```text
+   node tools/fetch-usergroups.mjs
    ```
 
 4. Slack のタブを開き、入力欄に入れた個人メンションをクリックする
 
 - 対応表はグループの増減やメンバーの入れ替えに追従しません。変わったら 3 を実行し直します。メニューの下に取得日が出ます
-- 複数のワークスペースで使うときは、ワークスペースごとに 3 を実行します。先に取ったワークスペースの分は残ります。
+- 複数のワークスペースで使うときは、ワークスペースごとに名前を付けてトークンを保存し、それぞれ 3 を実行します（`--save-token --account sales`、続けて `--account sales`）。先に取ったワークスペースの分は残ります。
+- トークンは環境変数からも渡せます（キーチェーンより優先）。どのシークレット管理でも使え、Linux と Windows ではこちらを使います。
+  1Password の例: `SLACK_USERGROUPS_TOKEN="$(op read 'op://<vault>/<item>/credential')" node tools/fetch-usergroups.mjs`
+- 保存したトークンは、ログイン中に自分の権限で動くプログラムからプロンプトなしで読めます（`security` コマンドで保存した他の項目と同じ）。消すには
+  `security delete-generic-password -s tabane-slack-usergroups -a default`
+  （この選択の損得は [ADR-0005](docs/decisions/0005-fetch-token-from-the-keychain.md)）
 - Enterprise 組織では、いま開いているチャンネルを持つワークスペースのグループだけが候補になります（他のワークスペースのグループは出ません）。
   取得後に作られたチャンネル、DM、「スレッド」「アクティビティ」の画面では候補が出ません。複数のワークスペースで共有しているチャンネルでは、候補にワークスペース名が付きます
 - 取得スクリプトが `data/usergroups.json.lock` を挙げて止まるときは、エラー文に従います。「no longer running」ならそのファイルを消して再実行し、「still running」なら先の実行が終わってから再実行します
@@ -228,7 +239,7 @@ npm test                      # node --test。依存パッケージなし
 TABANE_TEST_BROWSER="<Chrome for Testing binary>" node --test test/extension-browser.test.js
 python3 -m http.server 8765   # http://localhost:8765/test/fixture/ を開く
 python3 tools/make-icons.py   # アイコン再生成（Pillow が必要）
-node tools/fetch-usergroups.mjs   # ユーザーグループの対応表を取得（SLACK_USERGROUPS_TOKEN が必要）
+node tools/fetch-usergroups.mjs   # ユーザーグループの対応表を取得（トークンはキーチェーンか SLACK_USERGROUPS_TOKEN から）
 node tools/build-rosters.mjs --check   # 配る名簿を作って検査する（tabane.config.mjs が必要）
 # README の画像を作り直す（ImageMagick が必要。Slack には接続しない）
 node tools/readme-images/make.mjs --browser "<Chrome for Testing binary>"

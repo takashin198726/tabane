@@ -143,17 +143,28 @@ official API. Only the fetch script uses the token; the extension never sees it 
 
 1. Create an app at [api.slack.com/apps](https://api.slack.com/apps), give it the single Bot Token Scope `usergroups:read`, and install it to the workspace.
    For a workspace in an Enterprise org, add `channels:read` as well (and, to use it in private channels, `groups:read`, then add the app to those channels)
-2. Store the Bot User OAuth Token in a password manager (not in a file or your shell history)
-3. Run the fetch script from the repository root. It writes `data/usergroups.json` (git-ignored)
+2. Hand the Bot User OAuth Token to the script once, from the repository root. macOS asks for it at a prompt (nothing is shown as you paste)
+   and keeps it in your login keychain; it is never in a file, an argument or your shell history
 
    ```text
-   SLACK_USERGROUPS_TOKEN="$(op read 'op://<vault>/<item>/credential')" node tools/fetch-usergroups.mjs
+   node tools/fetch-usergroups.mjs --save-token
+   ```
+
+3. Run the fetch script. It writes `data/usergroups.json` (git-ignored)
+
+   ```text
+   node tools/fetch-usergroups.mjs
    ```
 
 4. Open the Slack tab and click a user mention you have typed into the composer
 
 - The directory does not follow changes to groups or their members; run step 3 again when they change. The menu shows when the directory was fetched
-- For several workspaces, run step 3 once per workspace. Workspaces fetched earlier stay in the file.
+- For several workspaces, save one token per workspace under a name of your choice and run step 3 once for each: `--save-token --account sales`, then `--account sales`. Workspaces fetched earlier stay in the file.
+- The token can also come from the environment, which wins over the keychain: any secret manager works, and this is the way on Linux and Windows.
+  With 1Password: `SLACK_USERGROUPS_TOKEN="$(op read 'op://<vault>/<item>/credential')" node tools/fetch-usergroups.mjs`
+- A saved token can be read without a prompt by programs running as you while you are logged in, like the other items `security` stores. To remove it:
+  `security delete-generic-password -s tabane-slack-usergroups -a default`
+  (see [ADR-0005](docs/decisions/0005-fetch-token-from-the-keychain.md), in Japanese, for the trade-off)
 - In an Enterprise org, only the groups of the workspace that owns the channel on screen are offered (groups of other workspaces are not).
   Channels created after the fetch, DMs, and the Threads and Activity views offer nothing. In a channel shared by several workspaces, each group is labelled with its workspace
 - If the fetch script stops naming `data/usergroups.json.lock`, follow its message: for "no longer running", delete that file and run again; for "still running", run again once the earlier run has finished
@@ -246,7 +257,7 @@ npm test                      # node --test, no dependencies
 TABANE_TEST_BROWSER="<Chrome for Testing binary>" node --test test/extension-browser.test.js
 python3 -m http.server 8765   # then open http://localhost:8765/test/fixture/
 python3 tools/make-icons.py   # regenerate icons (needs Pillow)
-node tools/fetch-usergroups.mjs   # fetch the user group directory (needs SLACK_USERGROUPS_TOKEN)
+node tools/fetch-usergroups.mjs   # fetch the user group directory (token from the keychain or SLACK_USERGROUPS_TOKEN)
 node tools/build-rosters.mjs --check   # build and check the rosters to hand out (needs tabane.config.mjs)
 # make the README images again (needs ImageMagick; never contacts Slack)
 node tools/readme-images/make.mjs --browser "<Chrome for Testing binary>"

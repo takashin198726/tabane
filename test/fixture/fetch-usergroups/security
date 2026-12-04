@@ -1,0 +1,7 @@
+#!/bin/sh
+# Stands in for macOS's security command: records its arguments, one per line, then answers
+# with what the test asked for.
+printf '%s\n' "$@" > "$TABANE_TEST_SECURITY_ARGS"
+printf '%s' "$TABANE_TEST_SECURITY_OUT"
+echo 'security: what the real command says on stderr' >&2
+exit "${TABANE_TEST_SECURITY_STATUS:-0}"
