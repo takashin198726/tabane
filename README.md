@@ -32,7 +32,8 @@ bold and keeps a badge with the number of mentions.
 <img src="docs/images/folding.gif" width="270" alt="Clicking the glyph of the proj group folds it; clicking again opens it">
 
 **Copy as Markdown** – the button added to the hover toolbar puts the message on the clipboard as
-both Markdown and HTML.
+both Markdown and HTML. The button next to it copies the link to the message; more buttons can be
+switched on one by one in the options page (see [Features](#features)).
 
 <img src="docs/images/copy-markdown.gif" width="834" alt="Hovering a message and pressing the Markdown button in the toolbar, which turns green">
 
@@ -88,6 +89,7 @@ no build step and no runtime dependencies, so that keeping up with Slack's DOM c
 | **Open in browser** – follows the "use Slack in your browser" link instead of waiting for the desktop app | `*.slack.com/archives/*`, `*.slack.com/ssb/redirect*` | Ported from [yumebayashi/Open-Slack-in-Browser-not-App](https://github.com/yumebayashi/Open-Slack-in-Browser-not-App); **verified on live Slack** (2026-09-08, incognito profile) |
 | **Workspace switcher** – keeps Slack's own workspace column (one icon per signed-in workspace) always visible: a ChromeOS user agent makes Slack list every workspace, and CSS un-hides the column | `app.slack.com` | **Verified on live Slack** (2026-09-08, 6 workspaces) |
 | **Copy as Markdown** – a button in the message hover toolbar copies the message as GitHub-flavoured Markdown (`text/plain`) and as HTML (`text/html`) at the same time, so it pastes into Markdown editors as Markdown and back into Slack with its formatting. Shift+click adds a quoted source line (sender, time, channel, permalink). Forwarded messages copy as an attributed quote, and a button in the thread pane header copies the whole thread with one attribution line per reply | `app.slack.com` | Message, thread and forwarded-message copy **verified on live Slack** (2026-09-08) |
+| **Message buttons** – each switched on or off on its own in the options page. In the hover toolbar: **copy link** (the message URL, on by default), **copy as Markdown link** (`[sender · time · channel](URL)`; pastes as a titled link into Slack and other rich editors) and **open in a new tab**. In the thread pane header: **copy thread link** (the URL of the thread's first message, on by default). On a code block: **copy code**. The new tab opens only for a message permalink on `slack.com` | `app.slack.com` | Checked in a real browser against a stand-in page (2026-12-04). On live Slack only the link format in the channel pane was read; replies in a thread, code blocks and the look of the buttons are **not yet verified** there |
 | **Noise removal** – hides trial / upgrade / hint banners by heuristic (banner-like class name + wording, so promotions Slack adds later are caught too), plus per-item toggles for rail tabs, shortcut hints, toolbar buttons and the unread banner | `app.slack.com` | Heuristic **verified on live Slack** (hides Slack's hint banner); trial and notification banners verified against the fixture |
 | **Swap a mention for a group mention** – click a user mention in the composer to get a menu of the user groups that person belongs to; picking one replaces just that mention with the group mention. Who is in which group comes from a separate script that calls the Slack API; the extension holds no token ([setup](#swapping-a-mention-for-a-group-mention)) | `app.slack.com` (paid plans, which have user groups) | Menu, keyboard handling and the swap verified by injecting the scripts into a live Slack Developer Program sandbox (2026-12-02). **Not yet verified as a loaded extension, nor that the swapped mention notifies the group** |
 | **Roster mentions** – keep a gathering that includes guests as a "roster"; clicking the mention of anyone on it expands that mention into individual mentions of everyone. Rosters are saved from the mentions typed into the composer. No token, no API ([usage](#roster-mentions)) | `app.slack.com` | Saving, overwriting, expanding and keyboard handling verified by injecting the scripts into a live sandbox (2026-12-03). As a loaded extension, listing, deleting, the menu and saving verified in Chrome for Testing 143 on a stand-in page (2026-12-03). **Not yet verified: expanding on live Slack as a loaded extension, and that the expanded mentions notify** |
@@ -223,9 +225,10 @@ block at the top of the file, the noise rules live in `NOISE_RULES` in
 | (CSS) | `.p-client_workspace_wrapper` | The rest of the client; shifted 60px right to sit beside the column |
 | copy `message` / `actionsGroup` | `[data-qa="message_container"]`, `[data-qa="message-actions"]` | A message and its hover toolbar, where the copy button is inserted |
 | copy `richText` | `.p-rich_text_block` with `data-stringify-*` attributes | Rendered message body; the attributes name bold/italic/code/pre/quote/list/emoji/mention |
-| copy `sender` / `timestamp` | `[data-qa="message_sender_name"]`, `a.c-timestamp` (`href`, `data-ts`) | Source line for Shift+click |
+| copy `sender` / `timestamp` | `[data-qa="message_sender_name"]`, `a.c-timestamp` (`href`, `data-ts`) | Source line for Shift+click. `href` is the message permalink (`https://<workspace>.slack.com/archives/<C…>/p<digits>`, with `?thread_ts=<root>` on a reply): what the link buttons copy and open |
+| copy `codeBlock` | `pre` inside `.p-rich_text_block` | A code block; the copy-code button is laid over its top-right corner (it lives in `<body>`, not in the message) |
 | copy `attachment` / `forwardedCard` | `.c-message_attachment`, `[data-qa="forwarded_message_card"]` (`[class^="byline"]`, `[class^="context"]`) | Forwarded messages: quoted with author, date and context |
-| copy `threadPane` / `threadHeader` | `[data-qa="threads_flexpane"]`, `.p-flexpane_header`, `[data-qa="secondary-header-more"]` | Thread pane; the copy-thread button goes before "more" |
+| copy `threadPane` / `threadHeader` | `[data-qa="threads_flexpane"]`, `.p-flexpane_header`, `[data-qa="secondary-header-more"]` | Thread pane; the copy-thread and thread-link buttons go before "more" |
 | noise rules | `[data-qa="tab_rail_*_button"]`, `.p-tab_rail__shortcut_hint`, `.p-message_pane__unread_banner`, … | Fixed hide rules, see `NOISE_RULES` in `src/lib/noise.js` |
 | noise heuristic | `[class*="banner"]`, `[class*="upsell"]`, `[class*="trial"]`, … + wording | Candidates for the trial / upsell / hint detection |
 | mention `composerMention` | `.ql-editor ts-mention` (`data-id`, `data-label`) | A mention in the composer. `data-id` is `U…` / `W…` for a person, `S…` for a user group. `data-label` is `@Display Name`; a roster stores the two |
@@ -239,7 +242,7 @@ Assumption: Slack writes the channel name into `.p-channel_sidebar__name` as pla
 
 ```text
 npm test                      # node --test, no dependencies
-# load the extension into a real browser and check the options page and the menu (never contacts Slack)
+# load the extension into a real browser and check the options page, the menu and the message buttons (never contacts Slack)
 TABANE_TEST_BROWSER="<Chrome for Testing binary>" node --test test/extension-browser.test.js
 python3 -m http.server 8765   # then open http://localhost:8765/test/fixture/
 python3 tools/make-icons.py   # regenerate icons (needs Pillow)

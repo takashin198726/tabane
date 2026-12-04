@@ -28,6 +28,7 @@ English version: [README.md](README.md)
 <img src="docs/images/folding.gif" width="270" alt="proj グループの罫線をクリックして折りたたみ、もう一度クリックして開く">
 
 **Markdown でコピー** – ホバーツールバーに足したボタンを押すと、メッセージが Markdown と HTML の両方でクリップボードに入ります。
+隣のボタンはメッセージへのリンクをコピーします。ほかのボタンはオプションページで 1 つずつ ON にできます（[機能](#機能)）。
 
 <img src="docs/images/copy-markdown.gif" width="834" alt="メッセージにカーソルを載せ、ツールバーの Markdown ボタンを押すと緑に変わる">
 
@@ -80,6 +81,7 @@ Draft で止まっています。本リポジトリはネストを中心機能�
 | **ブラウザで開く** – デスクトップアプリを待たず「ブラウザで Slack を使う」リンクを踏む | `*.slack.com/archives/*`, `*.slack.com/ssb/redirect*` | [yumebayashi/Open-Slack-in-Browser-not-App](https://github.com/yumebayashi/Open-Slack-in-Browser-not-App) からの移植。**実 Slack で動作確認済み**（2026-09-08、シークレットウィンドウ） |
 | **ワークスペース切替バー** – Slack 自身が持つワークスペース列（ログイン中のワークスペースごとに 1 アイコン）を常時表示。ChromeOS の UA で全ワークスペースを列に載せ、CSS で隠された列を表示 | `app.slack.com` | **実 Slack で動作確認済み**（2026-09-08、6 ワークスペース） |
 | **Markdown でコピー** – ホバーツールバーのボタンで、メッセージを GitHub 風 Markdown（`text/plain`）と HTML（`text/html`）の両方でクリップボードへ。Markdown エディタには Markdown として、Slack に貼り戻すと書式付きで入る。Shift+クリックで引用元行（投稿者・時刻・チャンネル・パーマリンク）付き。転送メッセージは帰属付きの引用になり、スレッド枠ヘッダのボタンでスレッド全体を返信ごとの帰属行付きでコピーできる | `app.slack.com` | 単体・スレッド一括・転送メッセージのコピーとも**実 Slack で動作確認済み**（2026-09-08） |
+| **メッセージのボタン** – オプションページで 1 つずつ ON / OFF できる。ホバーツールバー: **リンクをコピー**（メッセージの URL。初期状態で ON）、**Markdown リンクでコピー**（`[投稿者 · 時刻 · チャンネル](URL)`。Slack などに貼るとタイトル付きリンクになる）、**新しいタブで開く**。スレッド枠のヘッダ: **スレッドのリンクをコピー**（スレッドの最初のメッセージの URL。初期状態で ON）。コードブロック: **コードをコピー**。新しいタブで開くのは `slack.com` のメッセージのパーマリンクだけ | `app.slack.com` | 実ブラウザと代役ページで確認（2026-12-04）。実 Slack で確かめたのはチャンネル枠のリンク形式だけで、スレッドの返信・コードブロック・ボタンの見た目は**未確認** |
 | **ノイズ除去** – トライアル／アップグレード／ヒントのバナーをヒューリスティック（バナーらしいクラス名 + 文言）で隠す。後から Slack が足す訴求にも効く。レールのタブ・ショートカット番号・ツールバーのボタン・未読バナーは項目ごとに ON/OFF | `app.slack.com` | ヒューリスティックは**実 Slack で動作確認済み**（Slack のヒントバナーを非表示）。トライアル・通知バナーは fixture で検証 |
 | **グループメンションへの差し替え** – 入力欄の個人メンションをクリックすると、その人が所属するユーザーグループがメニューに出る。選ぶとそのメンションだけがグループメンションに置き換わる。所属の対応表は別スクリプトが Slack API から取り、拡張はトークンを持たない（[設定](#グループメンションへの差し替え)） | `app.slack.com`（ユーザーグループのある有料プラン） | Slack Developer Program のサンドボックスの実画面にスクリプトを注入して、メニュー・キーボード操作・差し替えを確認済み（2026-12-02）。**拡張として読み込んだ状態と、差し替えたメンションの通知到達は未確認** |
 | **名簿メンション** – ゲストを含む集まりを「名簿」として持ち、名簿に入っている人のメンションをクリックすると全員の個人メンションに展開する。名簿は入力欄に並べたメンションから登録する。トークンも API も使わない（[使い方](#名簿メンション)） | `app.slack.com` | サンドボックスの実画面にスクリプトを注入して、登録・上書き・展開・キーボード操作を確認済み（2026-12-03）。拡張として読み込んだ状態では、Chrome for Testing 143 と代用ページで一覧・削除・メニュー・保存を確認済み（2026-12-03）。**拡張として読み込んだ状態での実 Slack 上の展開と、展開したメンションの通知到達は未確認** |
@@ -205,9 +207,10 @@ Slack 拡張の死因はいつも同じで、Slack がマークアップを変�
 | （CSS） | `.p-client_workspace_wrapper` | クライアント本体。列の横に並ぶよう 60px 右にずらす |
 | copy `message` / `actionsGroup` | `[data-qa="message_container"]`, `[data-qa="message-actions"]` | メッセージとホバーツールバー。ここにコピーボタンを差し込む |
 | copy `richText` | `.p-rich_text_block` と `data-stringify-*` 属性 | 描画済みの本文。属性が太字・斜体・コード・引用・リスト・絵文字・メンションを表す |
-| copy `sender` / `timestamp` | `[data-qa="message_sender_name"]`, `a.c-timestamp`（`href`, `data-ts`） | Shift+クリック時の引用元行 |
+| copy `sender` / `timestamp` | `[data-qa="message_sender_name"]`, `a.c-timestamp`（`href`, `data-ts`） | Shift+クリック時の引用元行。`href` はメッセージのパーマリンク（`https://<workspace>.slack.com/archives/<C…>/p<数字>`。返信には `?thread_ts=<親>` が付く）で、リンク系のボタンがコピーしたり開いたりする |
+| copy `codeBlock` | `.p-rich_text_block` の中の `pre` | コードブロック。「コードをコピー」のボタンを右上に重ねる（ボタンは `<body>` の直下にあり、メッセージの中には入れない） |
 | copy `attachment` / `forwardedCard` | `.c-message_attachment`, `[data-qa="forwarded_message_card"]`（`[class^="byline"]`, `[class^="context"]`） | 転送メッセージ。投稿者・日付・場所付きの引用にする |
-| copy `threadPane` / `threadHeader` | `[data-qa="threads_flexpane"]`, `.p-flexpane_header`, `[data-qa="secondary-header-more"]` | スレッド枠。「その他」の前にスレッドコピーのボタンを置く |
+| copy `threadPane` / `threadHeader` | `[data-qa="threads_flexpane"]`, `.p-flexpane_header`, `[data-qa="secondary-header-more"]` | スレッド枠。「その他」の前にスレッドコピーとスレッドリンクのボタンを置く |
 | noise rules | `[data-qa="tab_rail_*_button"]`, `.p-tab_rail__shortcut_hint`, `.p-message_pane__unread_banner` など | 固定の非表示ルール。`src/lib/noise.js` の `NOISE_RULES` |
 | noise heuristic | `[class*="banner"]`, `[class*="upsell"]`, `[class*="trial"]` など + 文言 | トライアル／訴求／ヒントの判定対象 |
 | mention `composerMention` | `.ql-editor ts-mention`（`data-id`, `data-label`） | 入力欄のメンション。`data-id` が `U…` / `W…` なら個人、`S…` ならユーザーグループ。`data-label` は `@表示名` で、名簿はこの 2 つを保存する |
@@ -221,7 +224,7 @@ Slack 拡張の死因はいつも同じで、Slack がマークアップを変�
 
 ```text
 npm test                      # node --test。依存パッケージなし
-# 拡張を実ブラウザに読み込んで、オプションページとメニューを確かめる（Slack には接続しない）
+# 拡張を実ブラウザに読み込んで、オプションページ・メニュー・メッセージのボタンを確かめる（Slack には接続しない）
 TABANE_TEST_BROWSER="<Chrome for Testing binary>" node --test test/extension-browser.test.js
 python3 -m http.server 8765   # http://localhost:8765/test/fixture/ を開く
 python3 tools/make-icons.py   # アイコン再生成（Pillow が必要）
