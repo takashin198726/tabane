@@ -186,10 +186,17 @@ function toBlocks(root) {
   return blocks;
 }
 
+const withoutLastBreak = (text) => text.replace(/\n$/, '');
+
+// The text of a code block, as the fenced block holds it.
+export function codeBlockText(node) {
+  return withoutLastBreak(textContent(node));
+}
+
 function blockMarkdown(block) {
   switch (block.kind) {
     case 'pre':
-      return `\`\`\`\n${block.text.replace(/\n$/, '')}\n\`\`\``;
+      return `\`\`\`\n${withoutLastBreak(block.text)}\n\`\`\``;
     case 'quote':
       return quoteLines(blocksMarkdown({ children: block.children }));
     case 'list': {
@@ -211,7 +218,7 @@ function blockMarkdown(block) {
 function blockHtml(block) {
   switch (block.kind) {
     case 'pre':
-      return `<pre>${escapeHtml(block.text.replace(/\n$/, ''))}</pre>`;
+      return `<pre>${escapeHtml(withoutLastBreak(block.text))}</pre>`;
     case 'quote':
       return `<blockquote>${blocksHtml({ children: block.children })}</blockquote>`;
     case 'list': {
@@ -265,6 +272,19 @@ export function formatSourceHeader({ sender, timestamp, channel, permalink }) {
   const mdParts = [`**${sender}**`, time.md, channel].filter(Boolean);
   const htmlParts = [`<b>${escapeHtml(sender)}</b>`, time.html, channel ? escapeHtml(channel) : ''].filter(Boolean);
   return { markdown: mdParts.join(' · '), html: htmlParts.join(' · ') };
+}
+
+// A link to a message that names its source: "[sender · time · channel](permalink)", and the
+// same as an HTML link. What is unknown is left out; with nothing known the URL is the text.
+// In the Markdown text "<" is escaped along with the brackets: a name must not start a tag
+// where the renderer lets raw HTML through.
+export function formatMessageLink({ sender = '', timestamp = '', channel = '', permalink }) {
+  const parts = [sender, timestamp, channel].map((part) => part.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const text = parts.join(' · ') || permalink;
+  return {
+    markdown: `[${text.replace(/[\\[\]<]/g, '\\$&')}](${permalink.replace(/\(/g, '%28').replace(/\)/g, '%29')})`,
+    html: `<a href="${escapeHtml(permalink)}">${escapeHtml(text)}</a>`,
+  };
 }
 
 // A tree node for an attribution line: **sender** · [timestamp](permalink) · channel.

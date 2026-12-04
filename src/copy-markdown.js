@@ -1,9 +1,13 @@
-// Content script (isolated world): adds a "copy as Markdown" button to the hover toolbar of
-// every message. Click copies the message body; Shift+click adds a source line (sender, time,
-// channel, permalink) and wraps it in a quote.
+// Content script (isolated world): adds buttons to messages, each switched on its own in the
+// options page.
+//   hover toolbar   copy as Markdown (Shift+click adds a source line: sender, time, channel,
+//                   permalink, and quotes the body), copy the link, copy the link as a
+//                   Markdown link, open the message in a new tab
+//   thread header   copy the whole thread as Markdown, copy the link to the thread's root
+//   code block      copy the code
 //
-// The clipboard receives two flavours at once: text/plain holds Markdown (for editors and
-// GitHub), text/html holds simple HTML (so pasting back into Slack keeps the formatting).
+// Markdown copies put two flavours on the clipboard: text/plain holds Markdown (for editors
+// and GitHub), text/html holds simple HTML (so pasting back into Slack keeps the formatting).
 //
 // Everything that depends on Slack's DOM lives in SELECTORS.
 (async () => {
@@ -37,8 +41,10 @@
     threadHeader: '.p-flexpane_header',
     threadHeaderMore: '[data-qa="secondary-header-more"]',
     threadHeaderClose: '[data-qa="close_flexpane"]',
-    // Scroll container of the thread's virtual list.
+    // Scroll container of a virtual list (the thread's, the message pane's).
     threadScroller: '.c-scrollbar__hider',
+    // A code block in a message body.
+    codeBlock: '[data-qa="message_container"] .p-rich_text_block pre',
     // Unix timestamp attribute on a message container (also on a.c-timestamp as data-ts).
     messageTsAttr: 'data-msg-ts',
   };
@@ -53,6 +59,7 @@
     busy: 'tabane-copy-thread-button--busy',
     ready: 'tabane-copy-thread-button--ready',
     hint: 'tabane-copy-hint',
+    codeButton: 'tabane-code-button',
     fallback: 'tabane-copy-fallback',
   };
 
@@ -63,15 +70,15 @@
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   const url = (path) => chrome.runtime.getURL(path);
-  const [{ treeToMarkdown, treeToHtml, formatSourceHeader, sourceLineNode }, { loadSettings, watchSettings }] = await Promise.all([
-    import(url('src/lib/markdown.js')),
-    import(url('src/lib/settings.js')),
-  ]);
+  const [
+    { treeToMarkdown, treeToHtml, formatSourceHeader, formatMessageLink, codeBlockText, sourceLineNode },
+    { parsePermalink, threadRootFromLinks },
+    { loadSettings, watchSettings },
+  ] = await Promise.all([import(url('src/lib/markdown.js')), import(url('src/lib/message-buttons.js')), import(url('src/lib/settings.js'))]);
 
-  let enabled = (await loadSettings()).copyMarkdown.enabled;
-  watchSettings((settings) => {
-    enabled = settings.copyMarkdown.enabled;
-  });
+  let settings = await loadSettings();
+  // Whether the button with this id is switched on. The two Markdown buttons share a setting.
+  const isOn = (id) => (id === 'markdown' || id === 'thread-markdown' ? settings.copyMarkdown.enabled : settings.messageButtons[id] === true);
 
   // ---- DOM -> plain tree (see src/lib/markdown.js) ----------------------------------------
 
@@ -162,19 +169,22 @@
     return element('blockquote', { 'data-stringify-type': 'quote' }, children, ['tabane-attachment']);
   }
 
-  function collect(messageEl) {
-    const bodyBlocks = richTextIn(messageEl).filter((block) => !block.closest(SELECTORS.attachment));
-    const quotes = Array.from(messageEl.querySelectorAll(SELECTORS.attachment), attachmentToQuote).filter(Boolean);
-    const bodyChildren = quotes.length > 0 && isLinkOnly(bodyBlocks) ? [] : bodyBlocks.flatMap((block) => toTree(block).children);
-    const root = { type: 'el', tag: 'div', attrs: {}, classes: [], children: [...bodyChildren, ...quotes] };
+  function sourceOf(messageEl) {
     const timestamp = messageEl.querySelector(SELECTORS.timestamp);
-    const meta = {
+    return {
       sender: findSender(messageEl),
       timestamp: timestamp?.dataset.ts ? formatTime(timestamp.dataset.ts) : '',
       permalink: timestamp?.href ?? '',
       channel: document.querySelector(SELECTORS.channelName)?.textContent.trim() ?? '',
     };
-    return { root, meta };
+  }
+
+  function collect(messageEl) {
+    const bodyBlocks = richTextIn(messageEl).filter((block) => !block.closest(SELECTORS.attachment));
+    const quotes = Array.from(messageEl.querySelectorAll(SELECTORS.attachment), attachmentToQuote).filter(Boolean);
+    const bodyChildren = quotes.length > 0 && isLinkOnly(bodyBlocks) ? [] : bodyBlocks.flatMap((block) => toTree(block).children);
+    const root = { type: 'el', tag: 'div', attrs: {}, classes: [], children: [...bodyChildren, ...quotes] };
+    return { root, meta: sourceOf(messageEl) };
   }
 
   // ---- clipboard --------------------------------------------------------------------------
@@ -182,13 +192,15 @@
   // Writes through a synthetic copy event. Unlike navigator.clipboard this does not need a
   // recent user gesture: the extension's clipboardWrite permission covers it, which matters
   // for the thread copy, whose scrolling can outlive the click's activation window.
-  function writeViaCopyEvent(markdown, html) {
+  function writeViaCopyEvent(text, html) {
     let handled = false;
     const onCopy = (event) => {
       event.preventDefault();
       event.stopImmediatePropagation();
-      event.clipboardData.setData('text/plain', markdown);
-      event.clipboardData.setData('text/html', html);
+      event.clipboardData.setData('text/plain', text);
+      if (html !== undefined) {
+        event.clipboardData.setData('text/html', html);
+      }
       handled = true;
     };
     window.addEventListener('copy', onCopy, { capture: true });
@@ -201,24 +213,24 @@
     }
   }
 
-  // Returns true when the clipboard accepted the content.
-  async function writeClipboard(markdown, html) {
+  // Returns true when the clipboard accepted the content. Without html, text is the only
+  // flavour written.
+  async function writeClipboard(text, html) {
     try {
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          'text/plain': new Blob([markdown], { type: 'text/plain' }),
-          'text/html': new Blob([html], { type: 'text/html' }),
-        }),
-      ]);
+      const flavours = { 'text/plain': new Blob([text], { type: 'text/plain' }) };
+      if (html !== undefined) {
+        flavours['text/html'] = new Blob([html], { type: 'text/html' });
+      }
+      await navigator.clipboard.write([new ClipboardItem(flavours)]);
       return true;
     } catch {
       // Refused (no recent gesture, or rich writes unsupported): try the other routes.
     }
-    if (writeViaCopyEvent(markdown, html)) {
+    if (writeViaCopyEvent(text, html)) {
       return true;
     }
     try {
-      await navigator.clipboard.writeText(markdown);
+      await navigator.clipboard.writeText(text);
       return true;
     } catch (error) {
       console.warn('[tabane] clipboard write failed:', error?.name, error?.message);
@@ -226,16 +238,54 @@
     }
   }
 
-  // Resolves to true on success. Always dispatches "tabane:copied" with the generated
-  // content, so the conversion can be inspected even where the clipboard is unavailable.
-  async function copyMessage(messageEl, withSource) {
+  // Resolves to true on success. Always dispatches "tabane:copied" with what the button
+  // (detail.button) produced, so it can be inspected even where the clipboard is unavailable.
+  // detail.markdown is the text/plain flavour whatever the button, detail.html the text/html
+  // one when there is one.
+  async function copyAndReport(button, text, html, extra = {}) {
+    const written = await writeClipboard(text, html);
+    document.dispatchEvent(new CustomEvent('tabane:copied', { detail: { button, markdown: text, html, written, ...extra } }));
+    return written;
+  }
+
+  function copyMessage(messageEl, withSource) {
     const { root, meta } = collect(messageEl);
     const header = withSource ? formatSourceHeader(meta) : undefined;
-    const markdown = treeToMarkdown(root, { header });
-    const html = treeToHtml(root, { header });
-    const written = await writeClipboard(markdown, html);
-    document.dispatchEvent(new CustomEvent('tabane:copied', { detail: { markdown, html, written } }));
-    return written;
+    return copyAndReport('markdown', treeToMarkdown(root, { header }), treeToHtml(root, { header }));
+  }
+
+  // ---- links ------------------------------------------------------------------------------
+
+  const permalinkOf = (messageEl) => parsePermalink(messageEl.querySelector(SELECTORS.timestamp)?.href);
+
+  async function copyLink(messageEl) {
+    const link = permalinkOf(messageEl);
+    return link ? copyAndReport('link', link.url) : false;
+  }
+
+  async function copyMarkdownLink(messageEl) {
+    const link = permalinkOf(messageEl);
+    if (!link) {
+      return false;
+    }
+    const { markdown, html } = formatMessageLink({ ...sourceOf(messageEl), permalink: link.url });
+    return copyAndReport('markdown-link', markdown, html);
+  }
+
+  // Opens only a message permalink on Slack, and only for a click the user made: the href is
+  // read from the page, so anything else stays unopened.
+  function openInTab(messageEl, event) {
+    const link = permalinkOf(messageEl);
+    if (!event.isTrusted || !link?.onSlack || link.channel === null) {
+      return false;
+    }
+    window.open(link.url, '_blank', 'noopener');
+    return true;
+  }
+
+  function copyThreadLink(pane) {
+    const link = threadRootFromLinks(Array.from(pane.querySelectorAll(`${SELECTORS.message} ${SELECTORS.timestamp}`), (a) => a.href));
+    return link ? copyAndReport('thread-link', link) : false;
   }
 
   // ---- thread copy ------------------------------------------------------------------------
@@ -321,51 +371,91 @@
     const root = await collectThread(pane);
     const markdown = treeToMarkdown(root);
     const html = treeToHtml(root);
-    const written = await writeClipboard(markdown, html);
-    document.dispatchEvent(new CustomEvent('tabane:copied', { detail: { markdown, html, written, thread: true, count: root.count } }));
+    const written = await copyAndReport('thread-markdown', markdown, html, { thread: true, count: root.count });
     return { written, markdown, html };
   }
 
-  // ---- toolbar button ---------------------------------------------------------------------
+  // ---- buttons ---------------------------------------------------------------------------
 
-  const ICON =
-    '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">' +
-    '<rect x="2.25" y="4.25" width="15.5" height="11.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
-    '<path fill="currentColor" d="M4.5 13V7h1.6l1.9 2.4L9.9 7h1.6v6H9.9V9.7L8 12.1 6.1 9.7V13z"/>' +
-    '<path fill="currentColor" d="M13.4 7h1.6v3.3h1.4L14.2 13l-2.2-2.7h1.4z"/>' +
-    '</svg>';
+  const svg = (body) => `<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">${body}</svg>`;
+  const stroke = (d) => `<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`;
+  const ICONS = {
+    markdown: svg(
+      '<rect x="2.25" y="4.25" width="15.5" height="11.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
+        '<path fill="currentColor" d="M4.5 13V7h1.6l1.9 2.4L9.9 7h1.6v6H9.9V9.7L8 12.1 6.1 9.7V13z"/>' +
+        '<path fill="currentColor" d="M13.4 7h1.6v3.3h1.4L14.2 13l-2.2-2.7h1.4z"/>',
+    ),
+    link: svg(stroke('M8.6 11.4a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-.9.9M11.4 8.6a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l.9-.9')),
+    markdownLink: svg(stroke('M6.5 4H3.5v12h3M13.5 4h3v12h-3M7.5 10h5')),
+    openTab: svg(stroke('M11.5 4H16v4.5M16 4l-6.5 6.5M14 11.5V15a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3.5')),
+    copy: svg(stroke('M8.5 7h6A1.5 1.5 0 0 1 16 8.5v6a1.5 1.5 0 0 1-1.5 1.5h-6A1.5 1.5 0 0 1 7 14.5v-6A1.5 1.5 0 0 1 8.5 7zM4 12.5v-7A1.5 1.5 0 0 1 5.5 4h7')),
+  };
 
-  function makeButton() {
+  function showResult(button, ok) {
+    const state = ok ? CLASS.done : CLASS.failed;
+    button.classList.add(state);
+    setTimeout(() => button.classList.remove(state), 1200);
+  }
+
+  // run(messageEl, event) resolves to whether the button did its job.
+  const TOOLBAR_BUTTONS = [
+    {
+      id: 'markdown',
+      icon: ICONS.markdown,
+      label: 'Markdown でコピー（Shift: 引用元付き）',
+      title: 'Markdown でコピー（Shift+クリックで引用元付き）',
+      run: (messageEl, event) => copyMessage(messageEl, event.shiftKey),
+    },
+    { id: 'link', icon: ICONS.link, label: 'リンクをコピー', run: copyLink },
+    { id: 'markdown-link', icon: ICONS.markdownLink, label: 'Markdown リンクでコピー', run: copyMarkdownLink },
+    { id: 'open-tab', icon: ICONS.openTab, label: '新しいタブで開く', run: openInTab },
+  ];
+
+  function makeButton({ icon, label, title = label, run }) {
     const item = document.createElement('div');
     item.className = `c-message_actions__overflow_item c-message_actions__overflow_item--button ${CLASS.item}`;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `c-button-unstyled c-icon_button c-icon_button--size_smedium c-message_actions__button ${CLASS.button}`;
-    button.setAttribute('aria-label', 'Markdown でコピー（Shift: 引用元付き）');
-    button.title = 'Markdown でコピー（Shift+クリックで引用元付き）';
-    button.innerHTML = ICON;
+    button.setAttribute('aria-label', label);
+    button.title = title;
+    button.innerHTML = icon;
     button.addEventListener('click', async (event) => {
       event.preventDefault();
       event.stopPropagation();
       const messageEl = button.closest(SELECTORS.message);
-      if (!messageEl) {
-        return;
+      if (messageEl) {
+        showResult(button, await run(messageEl, event));
       }
-      const written = await copyMessage(messageEl, event.shiftKey);
-      const state = written ? CLASS.done : CLASS.failed;
-      button.classList.add(state);
-      setTimeout(() => button.classList.remove(state), 1200);
     });
     item.append(button);
     return item;
   }
 
+  // Keeps one item (marked data-tabane-button) per switched-on spec inside container, in the
+  // order of specs, and removes the items of specs that are switched off. place(item, next)
+  // puts a new item in, next being the following item already there, if any; without place
+  // nothing is added.
+  function syncButtons(container, specs, itemClass, make, place) {
+    const find = ({ id }) => container.querySelector(`.${itemClass}[data-tabane-button="${id}"]`);
+    specs.forEach((spec, i) => {
+      const existing = find(spec);
+      if (!isOn(spec.id)) {
+        existing?.remove();
+        return;
+      }
+      if (existing || !place) {
+        return;
+      }
+      const item = make(spec);
+      item.dataset.tabaneButton = spec.id;
+      place(item, specs.slice(i + 1).map(find).find(Boolean) ?? null);
+    });
+  }
+
   function inject(group) {
-    if (!enabled || group.querySelector(`.${CLASS.item}`)) {
-      return;
-    }
     const more = group.querySelector(SELECTORS.moreActions)?.closest(SELECTORS.overflowItem) ?? null;
-    group.insertBefore(makeButton(), more);
+    syncButtons(group, TOOLBAR_BUTTONS, CLASS.item, makeButton, (item, next) => group.insertBefore(item, next ?? more));
   }
 
   function makeThreadButton() {
@@ -376,7 +466,7 @@
     button.className = `c-button-unstyled c-icon_button ${CLASS.threadButton}`;
     button.setAttribute('aria-label', 'スレッド全体を Markdown でコピー');
     button.title = 'スレッド全体を Markdown でコピー（自動でスクロールして全件を集めます）';
-    button.innerHTML = ICON;
+    button.innerHTML = ICONS.markdown;
     let pending = null; // content gathered but not yet written; waits for a second click
 
     const flash = (state) => {
@@ -441,37 +531,118 @@
     return wrapper;
   }
 
+  function makeThreadLinkButton() {
+    const wrapper = document.createElement('span');
+    wrapper.className = CLASS.threadItem;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `c-button-unstyled c-icon_button ${CLASS.threadButton}`;
+    button.setAttribute('aria-label', 'スレッドのリンクをコピー');
+    button.title = 'スレッドのリンクをコピー（スレッドの最初のメッセージへのリンク）';
+    button.innerHTML = ICONS.link;
+    button.addEventListener('click', async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const pane = button.closest(SELECTORS.threadPane);
+      if (pane) {
+        showResult(button, await copyThreadLink(pane));
+      }
+    });
+    wrapper.append(button);
+    return wrapper;
+  }
+
+  const THREAD_BUTTONS = [
+    { id: 'thread-markdown', make: makeThreadButton },
+    { id: 'thread-link', make: makeThreadLinkButton },
+  ];
+
   // The thread pane is created when a thread opens; poll for it like the sidebar list.
   function checkThreadPane() {
     const pane = document.querySelector(SELECTORS.threadPane);
-    const existing = pane?.querySelector(`.${CLASS.threadItem}`);
-    if (!pane || !enabled) {
-      existing?.remove();
-      return;
-    }
-    if (existing) {
+    if (!pane) {
       return;
     }
     const header = pane.querySelector(SELECTORS.threadHeader);
-    if (!header) {
-      return;
-    }
-    const anchorButton = header.querySelector(SELECTORS.threadHeaderMore) ?? header.querySelector(SELECTORS.threadHeaderClose);
+    const anchorButton = header?.querySelector(SELECTORS.threadHeaderMore) ?? header?.querySelector(SELECTORS.threadHeaderClose);
     const anchor = anchorButton?.parentElement?.tagName === 'SPAN' ? anchorButton.parentElement : anchorButton;
-    if (!anchor) {
-      return;
-    }
-    anchor.before(makeThreadButton());
+    // Without the button ours go next to, none is added; those switched off still go.
+    syncButtons(pane, THREAD_BUTTONS, CLASS.threadItem, (spec) => spec.make(), anchor && ((item, next) => (next ?? anchor).before(item)));
   }
+
+  // ---- code block button ------------------------------------------------------------------
+
+  // One button for the whole page, laid over the top-right corner of the code block under the
+  // pointer. It lives in <body>, not in the message: Slack's markup stays as Slack rendered it.
+  let codeBlock = null;
+  const codeButton = document.createElement('button');
+  codeButton.type = 'button';
+  codeButton.className = `c-button-unstyled ${CLASS.codeButton}`;
+  codeButton.setAttribute('aria-label', 'コードをコピー');
+  codeButton.title = 'コードをコピー';
+  codeButton.innerHTML = ICONS.copy;
+  codeButton.hidden = true;
+  codeButton.addEventListener('click', async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (codeBlock?.isConnected) {
+      showResult(codeButton, await copyAndReport('code', codeBlockText(toTree(codeBlock))));
+    }
+  });
+
+  function showCodeButton(pre) {
+    codeBlock = pre;
+    if (!codeButton.isConnected) {
+      document.body.append(codeButton);
+    }
+    const box = pre.getBoundingClientRect();
+    // A block taller than the list starts above it; keep the button inside the list.
+    const top = Math.max(box.top, pre.closest(SELECTORS.threadScroller)?.getBoundingClientRect().top ?? 0);
+    codeButton.style.top = `${top + 4}px`;
+    codeButton.style.left = `${box.right - 32}px`;
+    codeButton.hidden = false;
+  }
+
+  function hideCodeButton() {
+    codeBlock = null;
+    codeButton.hidden = true;
+  }
+
+  // The button is placed in viewport coordinates, which a scroll or a resize invalidates.
+  document.addEventListener('scroll', hideCodeButton, true);
+  window.addEventListener('resize', hideCodeButton);
+
+  // ---- wiring -----------------------------------------------------------------------------
+
+  watchSettings((next) => {
+    settings = next;
+    for (const group of document.querySelectorAll(SELECTORS.actionsGroup)) {
+      inject(group);
+    }
+    checkThreadPane();
+    if (!isOn('code')) {
+      hideCodeButton();
+    }
+  });
 
   checkThreadPane();
   setInterval(checkThreadPane, THREAD_POLL_MS);
 
   // The toolbar is rendered on hover, so inject shortly after the pointer enters a message.
+  // The same listener follows the pointer onto and off code blocks.
   document.addEventListener(
     'mouseover',
     (event) => {
-      const messageEl = event.target.closest?.(SELECTORS.message);
+      if (!event.target.closest) {
+        return;
+      }
+      const pre = isOn('code') ? event.target.closest(SELECTORS.codeBlock) : null;
+      if (pre) {
+        showCodeButton(pre);
+      } else if (event.target !== codeButton && !codeButton.contains(event.target)) {
+        hideCodeButton();
+      }
+      const messageEl = event.target.closest(SELECTORS.message);
       if (!messageEl) {
         return;
       }

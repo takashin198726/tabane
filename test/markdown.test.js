@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as markdown from '../src/lib/markdown.js';
 
-const { treeToMarkdown, treeToHtml, formatSourceHeader } = markdown;
+const { treeToMarkdown, treeToHtml, formatSourceHeader, formatMessageLink, codeBlockText } = markdown;
 const await_import = markdown;
 
 // Tree nodes mirror what src/copy-markdown.js builds from the DOM:
@@ -138,4 +138,88 @@ test('sourceLineNode builds an attribution line usable at the top of a message o
   assert.equal(treeToHtml(block(line)), '<p><b>s</b> · <a href="https://p">t</a> · #c</p>');
   const noLink = sourceLineNode({ sender: 's', timestamp: 't', channel: '', permalink: '' });
   assert.equal(treeToMarkdown(block(noLink)), '**s** · t');
+});
+
+test('a message link names its source: sender, time and channel as the text, the permalink as the target', () => {
+  const link = formatMessageLink({ sender: 'takashin', timestamp: '2026-09-08 15:04', channel: '#all-dev', permalink: 'https://x.slack.com/archives/C1/p1' });
+  assert.equal(link.markdown, '[takashin · 2026-09-08 15:04 · #all-dev](https://x.slack.com/archives/C1/p1)');
+  assert.equal(link.html, '<a href="https://x.slack.com/archives/C1/p1">takashin · 2026-09-08 15:04 · #all-dev</a>');
+
+  const reply = formatMessageLink({ sender: 'A & B', timestamp: '', channel: '', permalink: 'https://x.slack.com/archives/C1/p2?thread_ts=1.000001&cid=C1' });
+  assert.equal(reply.markdown, '[A & B](https://x.slack.com/archives/C1/p2?thread_ts=1.000001&cid=C1)');
+  assert.equal(reply.html, '<a href="https://x.slack.com/archives/C1/p2?thread_ts=1.000001&amp;cid=C1">A &amp; B</a>');
+});
+
+test('a message link leaves out what is unknown, and falls back to the URL as its text', () => {
+  const permalink = 'https://x.slack.com/archives/C1/p1';
+  assert.equal(formatMessageLink({ sender: '', timestamp: '2026-09-08 15:04', channel: '', permalink }).markdown, `[2026-09-08 15:04](${permalink})`);
+  assert.equal(formatMessageLink({ sender: 'Mio\n  Sato', timestamp: '', channel: ' #dev ', permalink }).markdown, `[Mio Sato · #dev](${permalink})`);
+  assert.deepEqual(formatMessageLink({ sender: '', timestamp: '', channel: '', permalink }), {
+    markdown: `[${permalink}](${permalink})`,
+    html: `<a href="${permalink}">${permalink}</a>`,
+  });
+  assert.deepEqual(formatMessageLink({ permalink }), formatMessageLink({ sender: '', timestamp: '', channel: '', permalink }));
+});
+
+test('a name cannot start an HTML tag in the Markdown link, nor in the HTML one', () => {
+  const link = formatMessageLink({ sender: '<img src=x onerror=alert(1)>', timestamp: '', channel: '', permalink: 'https://x.slack.com/archives/C1/p1' });
+  assert.equal(link.markdown, '[\\<img src=x onerror=alert(1)>](https://x.slack.com/archives/C1/p1)');
+  assert.equal(link.html, '<a href="https://x.slack.com/archives/C1/p1">&lt;img src=x onerror=alert(1)&gt;</a>');
+});
+
+// Reads "[text](target)" back the way a Markdown renderer would: null when the string is not
+// exactly one link.
+function readMarkdownLink(markdown) {
+  if (markdown[0] !== '[') {
+    return null;
+  }
+  let text = '';
+  let i = 1;
+  for (; i < markdown.length && markdown[i] !== ']'; i++) {
+    if (markdown[i] === '[') {
+      return null;
+    }
+    if (markdown[i] === '\\') {
+      i += 1;
+    }
+    text += markdown[i];
+  }
+  const target = /^\]\(([^()\s]*)\)$/.exec(markdown.slice(i));
+  return target && { text, target: target[1] };
+}
+
+test('whatever the names and the permalink contain, the link reads back as that text and that target', () => {
+  let seed = 20261204;
+  const random = (n) => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed % n;
+  };
+  const pieces = ['a', 'Mio', '[', ']', '(', ')', '\\', '](', '<b>', '&', '"', "'", '*', '_', '`', '日本語', '😀', ' ', '#dev', '](https://evil.test)', '\\]'];
+  const word = () => Array.from({ length: random(6) }, () => pieces[random(pieces.length)]).join('');
+  const queries = ['', '?x=(a)', '?q=%5Bb%5D', '?a=1&b=2', '?x=)(', "?q='\"<>"];
+  const unescapeHtml = (text) => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+
+  for (let run = 0; run < 500; run++) {
+    const meta = { sender: word(), timestamp: word(), channel: word() };
+    const permalink = new URL(`https://x.slack.com/archives/C1/p${run}${queries[random(queries.length)]}`).href;
+    const expected = [meta.sender, meta.timestamp, meta.channel].map((part) => part.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ') || permalink;
+    const { markdown, html } = formatMessageLink({ ...meta, permalink });
+
+    const read = readMarkdownLink(markdown);
+    assert.notEqual(read, null, markdown);
+    assert.equal(read.text, expected, markdown);
+    assert.equal(new URL(read.target).href.replace(/%28/g, '(').replace(/%29/g, ')'), permalink, markdown);
+
+    const parts = /^<a href="([^"<>]*)">([^<>]*)<\/a>$/.exec(html);
+    assert.notEqual(parts, null, html);
+    assert.equal(unescapeHtml(parts[1]), permalink, html);
+    assert.equal(unescapeHtml(parts[2]), expected, html);
+  }
+});
+
+test('the text of a code block is what the fenced block holds', () => {
+  const pre = el('pre', s('pre'), [t('retry: 3\n'), el('span', {}, [t('timeout: 30')]), el('br'), t('  indent: kept\n')], ['c-mrkdwn__pre']);
+  assert.equal(codeBlockText(pre), 'retry: 3\ntimeout: 30\n  indent: kept');
+  assert.equal(treeToMarkdown(block(pre)), `\`\`\`\n${codeBlockText(pre)}\n\`\`\``);
+  assert.equal(codeBlockText(el('pre', s('pre'), [])), '');
 });

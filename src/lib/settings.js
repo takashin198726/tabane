@@ -1,10 +1,12 @@
 // Settings: defaults, merging with what is stored, and the chrome.storage plumbing.
 // mergeSettings is pure and unit-tested; the load/save/watch helpers wrap chrome.storage.
+import { MESSAGE_BUTTONS } from './message-buttons.js';
 import { NOISE_RULES } from './noise.js';
 
 export const DEFAULTS = Object.freeze({
   grouping: Object.freeze({ enabled: true, maxDepth: 3, folding: true }),
   copyMarkdown: Object.freeze({ enabled: true }),
+  messageButtons: Object.freeze(Object.fromEntries(MESSAGE_BUTTONS.map((button) => [button.id, button.enabledByDefault]))),
   mentionGroups: Object.freeze({ enabled: true }),
   workspaceSwitcher: Object.freeze({ column: true }),
   noise: Object.freeze({
