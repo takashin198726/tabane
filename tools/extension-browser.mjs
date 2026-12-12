@@ -170,7 +170,12 @@ export async function withBrowser({ binary, extensionDir, windowSize = [1200, 80
     if (extensionDir && !extensionId) {
       throw new Error('the extension did not load');
     }
-    await run({ extensionId, open });
+    // The URLs of the open tabs.
+    const pageUrls = async () => {
+      const { result: { targetInfos } } = await send('Target.getTargets');
+      return targetInfos.filter((target) => target.type === 'page').map((target) => target.url);
+    };
+    await run({ extensionId, open, pageUrls });
     await Promise.race([send('Browser.close'), sleep(2000)]);
   } finally {
     chrome.kill();

@@ -1,4 +1,5 @@
 import { daysSince, parseDirectory } from '../src/lib/mention-groups.js';
+import { MESSAGE_BUTTONS } from '../src/lib/message-buttons.js';
 import { NOISE_RULES } from '../src/lib/noise.js';
 import { watchRosterSources } from '../src/lib/roster-sources.js';
 import { loadSettings, saveSettings } from '../src/lib/settings.js';
@@ -10,15 +11,16 @@ const setPath = (obj, path, value) => {
   keys.reduce((o, key) => (o[key] ??= {}), obj)[last] = value;
 };
 
-function renderRules() {
-  const container = document.getElementById('noise-rules');
-  for (const rule of NOISE_RULES) {
+// One checkbox per entry ({ id, label }) of a registry, stored under `${prefix}.${id}`.
+function renderToggles(containerId, prefix, entries, className = '') {
+  const container = document.getElementById(containerId);
+  for (const entry of entries) {
     const label = document.createElement('label');
-    label.className = 'sub';
+    label.className = className;
     const input = document.createElement('input');
     input.type = 'checkbox';
-    input.dataset.path = `noise.rules.${rule.id}`;
-    label.append(input, ` ${rule.label}`);
+    input.dataset.path = `${prefix}.${entry.id}`;
+    label.append(input, ` ${entry.label}`);
     container.append(label);
   }
 }
@@ -125,7 +127,8 @@ function renderRosters(loaded) {
   }
 }
 
-renderRules();
+renderToggles('message-buttons', 'messageButtons', MESSAGE_BUTTONS);
+renderToggles('noise-rules', 'noise.rules', NOISE_RULES, 'sub');
 renderDirectoryStatus();
 // Not awaited: the settings below must not wait for the rosters.
 const refreshRosters = watchRosterSources(renderRosters);
