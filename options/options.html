@@ -54,6 +54,14 @@
 <label><input type="checkbox" data-path="workspaceSwitcher.column"> 左端にワークスペース列を常時表示する</label>
 <p class="note">OFF にすると列の分だけ本文とスレッド枠が広がります。ワークスペースはこれまで通り左上のアイコンから切り替えられます。</p>
 
+<h2>固定絵文字</h2>
+<label><input type="checkbox" data-path="fixedEmoji.enabled"> ホバーツールバーの下に、決めた絵文字を 1 段で並べる</label>
+<label class="sub">絵文字（最大 10 個・並べたい順）
+  <input type="text" id="fixed-emoji-input" data-path="fixedEmoji.emoji" size="48" placeholder=":+1: :tada: :pray:" autocomplete="off" spellcheck="false">
+</label>
+<p class="note" id="fixed-emoji-status" role="status"></p>
+<p class="note">Slack の名前（<code>:tada:</code>）で書きます。よく使う絵文字はそのまま貼っても読み替えます（👍 → <code>:+1:</code>）。カスタム絵文字も名前で書けます。押すと、拡張が Slack の絵文字ピッカーを操作してそのリアクションを付けます（トークンは使いません）。付けられなかったときは何も付けず、ボタンが赤くなります。すでに付けているリアクションを押すと、Slack の仕様どおり外れます。</p>
+
 <h2>常時 ON</h2>
 <p class="note">「ブラウザで開く」と、ワークスペース列に全ワークスペースを載せるための ChromeOS 偽装は設定に関係なく動きます。切りたい場合は拡張ごと無効にしてください。</p>
 

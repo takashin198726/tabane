@@ -1,0 +1,47 @@
+/* The fixed emoji row: a second bar under Slack's hover toolbar, right-aligned with it. It sits in
+   the toolbar's box, so it is shown and hidden with the toolbar. The wrapper's transparent top
+   padding is the gap between the two bars; being part of the wrapper, the pointer crossing it
+   never leaves the toolbar's box. */
+.tabane-fixed-emoji {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  padding-top: 4px;
+  width: max-content;
+  max-width: 336px; /* ten buttons of 32px plus padding: one line, never two */
+}
+
+.tabane-fixed-emoji > .c-message_actions__group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.tabane-fixed-emoji-button {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.tabane-fixed-emoji-button--text {
+  font-size: 11px;
+  letter-spacing: -0.02em;
+}
+
+.tabane-fixed-emoji-button--busy {
+  opacity: 0.5;
+  cursor: progress !important;
+}
+
+.tabane-fixed-emoji-button--done {
+  background: rgba(43, 172, 118, 0.35) !important;
+}
+
+.tabane-fixed-emoji-button--failed {
+  background: rgba(224, 30, 90, 0.5) !important;
+}
+
+/* While the script drives the picker, it is not shown: it opens and closes within a moment. */
+html.tabane-fixed-emoji-working [data-qa="emoji-picker"] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

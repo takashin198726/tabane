@@ -1,3 +1,4 @@
+import { MAX_FIXED_EMOJI, formatFixedEmoji, parseFixedEmoji } from '../src/lib/fixed-emoji.js';
 import { daysSince, parseDirectory } from '../src/lib/mention-groups.js';
 import { MESSAGE_BUTTONS } from '../src/lib/message-buttons.js';
 import { NOISE_RULES } from '../src/lib/noise.js';
@@ -35,6 +36,26 @@ function fill(settings) {
     }
   }
   document.getElementById('noise-fieldset').disabled = !settings.noise.enabled;
+  renderFixedEmojiStatus(settings);
+}
+
+// What the last edit of the list left out; the saved text no longer shows it.
+let droppedFixedEmoji = { ignored: [], truncated: 0 };
+
+function renderFixedEmojiStatus(settings) {
+  const { names } = parseFixedEmoji(settings.fixedEmoji.emoji);
+  const { ignored, truncated } = droppedFixedEmoji;
+  const notes = [`${names.length} / ${MAX_FIXED_EMOJI} 個`];
+  if (names.length === 0) {
+    notes.push('空のあいだは何も表示しません');
+  }
+  if (truncated > 0) {
+    notes.push(`${MAX_FIXED_EMOJI} 個を超えた ${truncated} 個は使いません`);
+  }
+  if (ignored.length > 0) {
+    notes.push(`読み取れず外した: ${ignored.join(' ')}`);
+  }
+  document.getElementById('fixed-emoji-status').textContent = notes.join('。');
 }
 
 async function onChange(event) {
@@ -43,7 +64,13 @@ async function onChange(event) {
     return;
   }
   const settings = await loadSettings();
-  const value = el.type === 'checkbox' ? el.checked : el.dataset.type === 'number' ? Number(el.value) : el.value;
+  let value = el.type === 'checkbox' ? el.checked : el.dataset.type === 'number' ? Number(el.value) : el.value;
+  if (el.dataset.path === 'fixedEmoji.emoji') {
+    // Saved as the names it reads as, at most MAX_FIXED_EMOJI of them.
+    const parsed = parseFixedEmoji(value);
+    droppedFixedEmoji = { ignored: parsed.ignored, truncated: parsed.truncated };
+    value = formatFixedEmoji(parsed.names);
+  }
   setPath(settings, el.dataset.path, value);
   await saveSettings(settings);
   fill(settings);

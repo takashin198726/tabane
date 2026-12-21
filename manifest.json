@@ -40,6 +40,18 @@
         "https://app.slack.com/*"
       ],
       "js": [
+        "src/fixed-emoji.js"
+      ],
+      "css": [
+        "src/fixed-emoji.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://app.slack.com/*"
+      ],
+      "js": [
         "src/noise.js"
       ],
       "css": [
