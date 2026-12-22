@@ -37,6 +37,9 @@
 <div id="message-buttons"></div>
 <p class="note">ボタンは 1 つずつ ON / OFF できます。「リンクをコピー」はメッセージの URL、「Markdown リンクでコピー」は <code>[投稿者 · 時刻 · チャンネル](URL)</code>、「スレッドのリンクをコピー」はスレッドの最初のメッセージの URL をコピーします。</p>
 
+<label><input type="checkbox" data-path="bookmarks.rail"> 左のレールに「ブックマーク」を追加する（Slack のホームの「保存済み」を開く）</label>
+<p class="note">「ブックマークに追加」と「ブックマーク」は、Slack 自身のメニューとサイドバーの項目を拡張が代わりに押します。すでにブックマーク済みの投稿は外しません。To-do に入っている投稿はブックマークへ移ります（Slack の「保存済みに移動」と同じ）。ブックマークを一度もしていないと、一覧はまだ開けません。</p>
+
 <label><input type="checkbox" data-path="mentionGroups.enabled"> 入力欄のメンションをクリックして、所属するユーザーグループや名簿に差し替える</label>
 <p class="note">所属の対応表は <code>tools/fetch-usergroups.mjs</code> が作ります。拡張はトークンを持たず、Slack API も呼びません。</p>
 <p class="note" id="mention-groups-status" role="status"></p>

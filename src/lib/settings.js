@@ -8,6 +8,7 @@ export const DEFAULTS = Object.freeze({
   copyMarkdown: Object.freeze({ enabled: true }),
   messageButtons: Object.freeze(Object.fromEntries(MESSAGE_BUTTONS.map((button) => [button.id, button.enabledByDefault]))),
   mentionGroups: Object.freeze({ enabled: true }),
+  bookmarks: Object.freeze({ rail: false }),
   workspaceSwitcher: Object.freeze({ column: true }),
   noise: Object.freeze({
     enabled: true,
