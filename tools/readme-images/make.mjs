@@ -7,11 +7,9 @@
 //
 // --browser defaults to TABANE_TEST_BROWSER. The animations need ImageMagick ("magick") on the
 // PATH. Nothing is written unless every image could be made. The browser cannot resolve a host
-// name, so Slack is never contacted, and everything shown is made up: the page, the user group
-// file and the roster. Slack's editor is not on the page, so the menu is shown but the swap of
-// a mention is not.
+// name, so Slack is never contacted, and everything shown is made up.
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,28 +18,8 @@ import { sleep, tidyOnExit, withBrowser } from '../extension-browser.mjs';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const PAGE = readFileSync(new URL('./page.html', import.meta.url), 'utf8');
-const WORKSPACE = 'T0DEMO0001';
-const SLACK_URL = `https://app.slack.com/client/${WORKSPACE}/C0DEMO0001`;
+const SLACK_URL = 'https://app.slack.com/client/T0DEMO0001/C0DEMO0001';
 const WINDOW = { width: 1180, height: 720 };
-
-const HARU = { id: 'U0DEMOHARU', label: '@Haru' };
-const MIO = { id: 'U0DEMOMIO', label: '@Mio' };
-const REN = { id: 'U0DEMOREN', label: '@Ren' };
-const SORA = { id: 'U0DEMOSORA', label: '@Sora（ゲスト）' };
-const DIRECTORY = {
-  version: 1,
-  workspaces: {
-    [WORKSPACE]: {
-      name: 'Demo Workspace',
-      fetchedAt: new Date().toISOString(),
-      groups: [
-        { id: 'S0DEMODEV', handle: 'atlas-dev', name: 'Atlas 開発', users: [HARU.id, MIO.id, REN.id] },
-        { id: 'S0DEMOONCALL', handle: 'oncall', name: '今週の当番', users: [HARU.id] },
-      ],
-    },
-  },
-};
-const ROSTERS = { [`roster:${WORKSPACE}:リリース判定`]: { name: 'リリース判定', members: [HARU, MIO, REN, SORA] } };
 
 const CURSOR = `(() => {
   const cursor = document.createElement('div');
@@ -63,17 +41,6 @@ function temporaryDir(prefix) {
       forget();
     },
   };
-}
-
-// The extension with a user group file, which the repository does not carry.
-function extensionWithDirectory() {
-  const extension = temporaryDir('tabane-readme-ext-');
-  for (const path of ['manifest.json', 'src', 'options', 'icons']) {
-    cpSync(join(REPO, path), join(extension.dir, path), { recursive: true });
-  }
-  mkdirSync(join(extension.dir, 'data'));
-  writeFileSync(join(extension.dir, 'data/usergroups.json'), JSON.stringify(DIRECTORY));
-  return extension;
 }
 
 // What taking pictures of a tab needs. Sizes are CSS pixels; a picture has twice as many.
@@ -176,12 +143,9 @@ async function main() {
     save('overview-before.png', await shot());
   });
 
-  const extension = extensionWithDirectory();
-  try {
-    await withBrowser({ binary: values.browser, extensionDir: extension.dir, windowSize }, async ({ extensionId, open }) => {
+  await withBrowser({ binary: values.browser, extensionDir: REPO, windowSize }, async ({ extensionId, open }) => {
       const options = await open(`chrome-extension://${extensionId}/options/options.html`);
       await sleep(1500);
-      await options.evaluate(`chrome.storage.local.set(${JSON.stringify(ROSTERS)}).then(() => 'stored')`);
 
       const page = await openStandIn(open);
       const { shot, rect, point, press, film, centre } = await camera(page);
@@ -229,26 +193,11 @@ async function main() {
       await copying.frame(2);
       save('copy-markdown.gif', gif(copying.frames));
 
-      // The mention menu: user groups and rosters the clicked person is in.
-      const composer = await rect('.composer');
-      await point(await centre(`ts-mention[data-id="${HARU.id}"]`));
-      await press();
-      await sleep(700);
-      const roster = await rect('.tabane-mention-menu__item:nth-of-type(3)');
-      await point({ x: roster.x + roster.width - 36, y: roster.y + roster.height / 2 });
-      await sleep(200);
-      const menu = await rect('.tabane-mention-menu');
-      const top = Math.min(menu.y, composer.y) - 24;
-      save('mention-menu.png', await shot({ x: pane.x, y: top, width: pane.width, height: WINDOW.height - top }));
-
       const optionsCamera = await camera(options, { width: 760, height: 900 });
       const height = await options.evaluate('document.documentElement.scrollHeight');
       await options.send('Emulation.setDeviceMetricsOverride', { width: 760, height, deviceScaleFactor: 2, mobile: false });
       save('options.png', await optionsCamera.shot());
-    });
-  } finally {
-    extension.remove();
-  }
+  });
   mkdirSync(out, { recursive: true });
   for (const [name, bytes] of images) {
     writeFileSync(join(out, name), bytes);

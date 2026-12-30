@@ -53,7 +53,7 @@
   code { padding: 1px 4px; border: 1px solid #e0dde2; border-radius: 3px; background: #f6f5f7; color: #c0264c; font: 12px/1.5 Menlo, Consolas, monospace; }
   pre.c-mrkdwn__pre { margin: 6px 0; padding: 8px 10px; border: 1px solid #e0dde2; border-radius: 4px; background: #f6f5f7; font: 12px/1.5 Menlo, Consolas, monospace; }
   ul.p-rich_text_list { margin: 4px 0; padding-left: 22px; }
-  .c-member_slug, ts-mention { padding: 0 3px; border-radius: 3px; background: #e2effa; color: #1264a3; }
+  .c-member_slug { padding: 0 3px; border-radius: 3px; background: #e2effa; color: #1264a3; }
   [data-qa="message-actions"] { position: absolute; top: -14px; right: 16px; display: none; padding: 2px; border: 1px solid #dcdce0; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
   [data-qa="message_container"]:hover [data-qa="message-actions"] { display: flex; }
   .c-message_actions__button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 5px; background: none; color: #5a585e; cursor: pointer; }
@@ -62,7 +62,6 @@
   .composer { margin: 10px 20px 18px; border: 1px solid #b9b8bd; border-radius: 9px; }
   .ql-editor { min-height: 46px; padding: 11px 14px; outline: none; }
   .ql-editor p { margin: 0; }
-  ts-mention { cursor: pointer; }
   .composer footer { padding: 6px 14px; border-top: 1px solid #ececef; color: #9a989e; font-size: 12px; }
 </style>
 </head>
@@ -138,7 +137,7 @@ timeout: 30</pre>
 
   <div class="composer">
     <div class="ql-container">
-      <div class="ql-editor" contenteditable="true" spellcheck="false"><p><ts-mention data-id="U0DEMOHARU" data-label="@Haru" spellcheck="false">@Haru</ts-mention> <ts-mention data-id="U0DEMOMIO" data-label="@Mio" spellcheck="false">@Mio</ts-mention> <ts-mention data-id="U0DEMOREN" data-label="@Ren" spellcheck="false">@Ren</ts-mention> 明日のリリース判定をお願いします</p></div>
+      <div class="ql-editor" contenteditable="true" spellcheck="false"><p><span class="c-member_slug">@Haru</span> <span class="c-member_slug">@Mio</span> <span class="c-member_slug">@Ren</span> 明日のリリース判定をお願いします</p></div>
     </div>
     <footer>#proj-atlas-dev-api へのメッセージ</footer>
   </div>
