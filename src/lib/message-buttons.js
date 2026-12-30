@@ -8,6 +8,7 @@ export const MESSAGE_BUTTONS = Object.freeze([
   { id: 'thread-link', label: 'スレッド枠のヘッダに「スレッドのリンクをコピー」を追加する', enabledByDefault: true },
   { id: 'code', label: 'コードブロックに「コードをコピー」を追加する', enabledByDefault: false },
   { id: 'bookmark', label: 'ホバーツールバーに「ブックマークに追加」を追加する（Slack のメニューを拡張が押す）', enabledByDefault: false },
+  { id: 'reminder', label: 'ホバーツールバーに「リマインダーを追加」を追加する（Slack のメニューの時刻の一覧を開く。時刻は自分で選ぶ）', enabledByDefault: false },
 ]);
 
 const SLACK_HOST = /(^|\.)slack\.com$/;

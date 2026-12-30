@@ -45,7 +45,7 @@ test('swapping mentions for groups is on by default and can be switched off', ()
 });
 
 test('of the message buttons, the link and the thread link are on by default; each can be switched', () => {
-  assert.deepEqual(DEFAULTS.messageButtons, { link: true, 'markdown-link': false, 'open-tab': false, 'thread-link': true, code: false, bookmark: false });
+  assert.deepEqual(DEFAULTS.messageButtons, { link: true, 'markdown-link': false, 'open-tab': false, 'thread-link': true, code: false, bookmark: false, reminder: false });
   const merged = mergeSettings({ messageButtons: { link: false, code: true, 'open-tab': 'yes', todo: true } });
-  assert.deepEqual(merged.messageButtons, { link: false, 'markdown-link': false, 'open-tab': false, 'thread-link': true, code: true, bookmark: false });
+  assert.deepEqual(merged.messageButtons, { link: false, 'markdown-link': false, 'open-tab': false, 'thread-link': true, code: true, bookmark: false, reminder: false });
 });
