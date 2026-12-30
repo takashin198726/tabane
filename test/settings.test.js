@@ -43,3 +43,25 @@ test('of the message buttons, the link and the thread link are on by default; ea
   const merged = mergeSettings({ messageButtons: { link: false, reminder: true, 'open-tab': 'yes', todo: true } });
   assert.deepEqual(merged.messageButtons, { link: false, 'open-tab': false, 'thread-link': true, bookmark: false, reminder: true });
 });
+
+test('either of the two old banner switches stored as off keeps banners shown', () => {
+  for (const noise of [{ enabled: false }, { heuristic: false }, { enabled: true, heuristic: false }, { enabled: false, heuristic: true }]) {
+    assert.deepEqual(mergeSettings({ noise }).noise, { enabled: false }, JSON.stringify(noise));
+  }
+  assert.deepEqual(mergeSettings({ noise: { enabled: true, heuristic: true } }).noise, { enabled: true });
+});
+
+test('keys left over from removed features are dropped, and the rest of what was saved holds', () => {
+  const merged = mergeSettings({
+    copyMarkdown: { enabled: true },
+    mentionGroups: { enabled: true, mode: 'members' },
+    noise: { enabled: true, rules: { rail: false } },
+    messageButtons: { link: false, code: true, 'markdown-link': true, bookmark: true },
+    grouping: { enabled: false },
+  });
+  assert.deepEqual(merged, {
+    ...DEFAULTS,
+    grouping: { ...DEFAULTS.grouping, enabled: false },
+    messageButtons: { ...DEFAULTS.messageButtons, link: false, bookmark: true },
+  });
+});

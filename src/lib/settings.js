@@ -1,16 +1,19 @@
 // Settings: defaults, merging with what is stored, and the chrome.storage plumbing.
 // mergeSettings is pure and unit-tested; the load/save/watch helpers wrap chrome.storage.
-import { MESSAGE_BUTTONS } from './message-buttons.js';
 
 export const DEFAULTS = Object.freeze({
   grouping: Object.freeze({ enabled: true, maxDepth: 3, folding: true }),
-  messageButtons: Object.freeze(Object.fromEntries(MESSAGE_BUTTONS.map((button) => [button.id, button.enabledByDefault]))),
+  // One switch per button on a message or a thread header.
+  messageButtons: Object.freeze({ link: true, 'open-tab': false, 'thread-link': true, bookmark: false, reminder: false }),
   // emoji: names as typed in the options page; src/lib/fixed-emoji.js reads them.
   fixedEmoji: Object.freeze({ enabled: false, emoji: '' }),
   bookmarks: Object.freeze({ rail: false }),
   workspaceSwitcher: Object.freeze({ column: true }),
   // Hiding trial, upsell and hint banners.
   noise: Object.freeze({ enabled: true }),
+  // Following "use Slack in your browser" on the pages that would open the desktop app.
+  // src/open-in-browser.js reads this from storage by itself: it cannot import this module.
+  openInBrowser: Object.freeze({ enabled: true }),
 });
 
 const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);

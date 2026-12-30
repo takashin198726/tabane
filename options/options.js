@@ -1,5 +1,4 @@
 import { MAX_FIXED_EMOJI, formatFixedEmoji, parseFixedEmoji } from '../src/lib/fixed-emoji.js';
-import { MESSAGE_BUTTONS } from '../src/lib/message-buttons.js';
 import { loadSettings, saveSettings } from '../src/lib/settings.js';
 
 const getPath = (obj, path) => path.split('.').reduce((o, key) => o?.[key], obj);
@@ -9,19 +8,6 @@ const setPath = (obj, path, value) => {
   keys.reduce((o, key) => (o[key] ??= {}), obj)[last] = value;
 };
 
-// One checkbox per entry ({ id, label }) of a registry, stored under `${prefix}.${id}`.
-function renderToggles(containerId, prefix, entries) {
-  const container = document.getElementById(containerId);
-  for (const entry of entries) {
-    const label = document.createElement('label');
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.dataset.path = `${prefix}.${entry.id}`;
-    label.append(input, ` ${entry.label}`);
-    container.append(label);
-  }
-}
-
 function fill(settings) {
   for (const el of document.querySelectorAll('[data-path]')) {
     const value = getPath(settings, el.dataset.path);
@@ -30,6 +16,10 @@ function fill(settings) {
     } else {
       el.value = String(value);
     }
+  }
+  // What only refines a switched-off feature cannot be changed.
+  for (const el of document.querySelectorAll('[data-needs]')) {
+    el.disabled = getPath(settings, el.dataset.needs) !== true;
   }
   renderFixedEmojiStatus(settings);
 }
@@ -58,7 +48,6 @@ function renderFixedEmojiStatus(settings) {
   const status = document.getElementById('fixed-emoji-status');
   status.textContent = notes.join('。');
   status.toggleAttribute('data-off', off); // darker and bold in the CSS, besides the words
-
 }
 
 async function onChange(event) {
@@ -79,6 +68,5 @@ async function onChange(event) {
   fill(settings);
 }
 
-renderToggles('message-buttons', 'messageButtons', MESSAGE_BUTTONS);
 fill(await loadSettings());
 document.addEventListener('change', onChange);

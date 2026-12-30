@@ -1,12 +1,5 @@
-// The buttons tabane adds to a message, and how the link behind a message's timestamp is read. Pure; no DOM access.
-
-export const MESSAGE_BUTTONS = Object.freeze([
-  { id: 'link', label: 'ホバーツールバーに「リンクをコピー」を追加する', enabledByDefault: true },
-  { id: 'open-tab', label: 'ホバーツールバーに「新しいタブで開く」を追加する', enabledByDefault: false },
-  { id: 'thread-link', label: 'スレッド枠のヘッダに「スレッドのリンクをコピー」を追加する', enabledByDefault: true },
-  { id: 'bookmark', label: 'ホバーツールバーに「ブックマークに追加」を追加する（Slack のメニューを拡張が押す）', enabledByDefault: false },
-  { id: 'reminder', label: 'ホバーツールバーに「リマインダーを追加」を追加する（Slack のメニューの時刻の一覧を開く。時刻は自分で選ぶ）', enabledByDefault: false },
-]);
+// How the link behind a message's timestamp is read, for the buttons of src/message-buttons.js.
+// Pure; no DOM access.
 
 const SLACK_HOST = /(^|\.)slack\.com$/;
 const MESSAGE_PATH = /^\/archives\/([A-Z0-9]+)\/p(\d+)$/;

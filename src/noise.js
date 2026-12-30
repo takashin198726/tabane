@@ -27,11 +27,6 @@
 
   let settings = await loadSettings();
 
-  // The workspace column is shown by src/workspace-switcher.css unless this class is set.
-  function applyColumn() {
-    document.documentElement.classList.toggle('tabane-no-workspace-column', settings.workspaceSwitcher.column === false);
-  }
-
   function unhideAll() {
     for (const el of document.querySelectorAll(`[${HIDDEN_ATTR}]`)) {
       el.removeAttribute(HIDDEN_ATTR);
@@ -64,14 +59,12 @@
     timer = setTimeout(scan, DEBOUNCE_MS);
   }
 
-  applyColumn();
   scan();
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
   setInterval(scan, SWEEP_MS);
 
   watchSettings((next) => {
     settings = next;
-    applyColumn();
     unhideAll();
     scan();
   });
