@@ -11,7 +11,7 @@ const BRANDS = [{ brand: 'Chromium', version: '140' }, { brand: 'Google Chrome',
 
 // Runs the real content script against a fake window/Navigator and returns the navigator
 // Slack would see afterwards.
-async function navigatorAfterScript({ userAgent, platform = 'MacIntel', withClientHints = true }) {
+async function navigatorAfterScript({ userAgent, platform = 'MacIntel', withClientHints = true, localStorage }) {
   const source = await readFile(new URL('../src/workspace-switcher.js', import.meta.url), 'utf8');
   class Navigator {}
   Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => userAgent, configurable: true });
@@ -26,7 +26,7 @@ async function navigatorAfterScript({ userAgent, platform = 'MacIntel', withClie
     Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => realData, configurable: true });
   }
   const navigator = new Navigator();
-  const context = vm.createContext({ window: { navigator }, Navigator });
+  const context = vm.createContext({ window: { navigator, localStorage }, Navigator });
   vm.runInContext(source, context);
   return navigator;
 }
@@ -82,4 +82,25 @@ test('a browser without client hints (no userAgentData) does not break', async (
   const nav = await navigatorAfterScript({ userAgent: MAC_UA, withClientHints: false });
   assert.equal(nav.userAgent, CROS_UA);
   assert.equal(nav.userAgentData, undefined);
+});
+
+const storageHolding = (value) => ({ getItem: (key) => (key === 'tabane.workspaceColumn' ? value : null) });
+
+test('with the workspace column switched off, the browser is left as it is', async () => {
+  const nav = await navigatorAfterScript({ userAgent: MAC_UA, localStorage: storageHolding('off') });
+  assert.equal(nav.userAgent, MAC_UA);
+  assert.equal(nav.platform, 'MacIntel');
+  assert.equal(nav.userAgentData.platform, 'macOS');
+});
+
+test('a switch that is on, missing or unreadable keeps the disguise', async () => {
+  const blocked = {
+    getItem: () => {
+      throw new Error('SecurityError');
+    },
+  };
+  for (const localStorage of [storageHolding('on'), storageHolding(null), blocked, undefined]) {
+    const nav = await navigatorAfterScript({ userAgent: MAC_UA, localStorage });
+    assert.equal(nav.userAgent, CROS_UA);
+  }
 });

@@ -5,6 +5,17 @@
 //   - navigator.platform       what ChromeOS reports
 //   - navigator.userAgentData  Client Hints (platform, getHighEntropyValues, toJSON)
 (() => {
+  // The column switched off in the options page: leave the browser as it is. This world cannot
+  // read chrome.storage, so src/workspace-column.js copies the switch into localStorage. No
+  // copy, or an unreadable one, means on.
+  try {
+    if (window.localStorage.getItem('tabane.workspaceColumn') === 'off') {
+      return;
+    }
+  } catch {
+    // Storage is blocked.
+  }
+
   const CHROME_OS_UA_PLATFORM = '(X11; CrOS x86_64 14541.0.0)';
   const CHROME_OS_NAVIGATOR_PLATFORM = 'Linux x86_64';
   const CHROME_OS_HINT_PLATFORM = 'Chrome OS';

@@ -1,7 +1,7 @@
 # ADR-0005: 取得スクリプトのトークンは環境変数か macOS のキーチェーンから読む
 
 - 日付: 2026-12-04
-- 状態: 採用（実物の `security` コマンドでの保存と読み出しは未確認）
+- 状態: 0010 で廃止（[ADR-0010](0010-fewer-features-each-with-a-switch.md)。以下は当時の記録）
 - 範囲: 自分 1 人で使う場合と開発用。社内に配る構成は [ADR-0006](0006-company-rollout-keeps-the-token-in-one-job.md)
 
 ## 背景

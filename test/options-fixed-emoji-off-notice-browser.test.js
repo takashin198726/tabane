@@ -14,7 +14,7 @@ import { sleep, withBrowser } from '../tools/extension-browser.mjs';
 const BROWSER = process.env.TABANE_TEST_BROWSER;
 const skip = BROWSER ? false : 'set TABANE_TEST_BROWSER to a Chrome for Testing binary to run this';
 const REPO = fileURLToPath(new URL('..', import.meta.url));
-const OFF_NOTICE = /いまは OFF のため表示されません。上のチェックを入れると表示されます/;
+const OFF_NOTICE = /いまは OFF のため表示されません。上のスイッチを入れると表示されます/;
 
 test('the options page says a typed emoji list is not shown while the box is off', { skip, timeout: 90_000 }, async () => {
   await withBrowser({ binary: BROWSER, extensionDir: REPO }, async ({ extensionId, open }) => {
@@ -65,7 +65,7 @@ test('the options page says a typed emoji list is not shown while the box is off
     // Too many and an unreadable word, while off: all three notes are in the one status, readable.
     await setList('👍 🎉 :sob: a1 a2 a3 a4 a5 a6 a7 a8 a9 🦄');
     s = await status();
-    assert.match(s.text, /10 \/ 10 個.*いまは OFF のため表示されません。上のチェックを入れると表示されます.*2 個は使いません.*読み取れず外した: 🦄/);
+    assert.match(s.text, /10 \/ 10 個.*いまは OFF のため表示されません。上のスイッチを入れると表示されます.*2 個は使いません.*読み取れず外した: 🦄/);
 
     // Nothing was switched on by typing.
     assert.equal(await options.evaluate(`document.querySelector('[data-path="fixedEmoji.enabled"]').checked`), false);

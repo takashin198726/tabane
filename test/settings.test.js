@@ -8,10 +8,9 @@ test('defaults are returned when nothing is stored', () => {
 });
 
 test('stored values override defaults, key by key, nested', () => {
-  const merged = mergeSettings({ grouping: { enabled: false }, noise: { rules: { 'rail-activity': true } } });
+  const merged = mergeSettings({ grouping: { enabled: false } });
   assert.equal(merged.grouping.enabled, false);
   assert.equal(merged.grouping.maxDepth, DEFAULTS.grouping.maxDepth);
-  assert.equal(merged.noise.rules['rail-activity'], true);
   assert.equal(merged.noise.enabled, DEFAULTS.noise.enabled);
 });
 
@@ -39,13 +38,30 @@ test('group folding is on by default', () => {
   assert.equal(DEFAULTS.grouping.folding, true);
 });
 
-test('swapping mentions for groups is on by default and can be switched off', () => {
-  assert.equal(DEFAULTS.mentionGroups.enabled, true);
-  assert.equal(mergeSettings({ mentionGroups: { enabled: false } }).mentionGroups.enabled, false);
+test('of the message buttons, the link and the thread link are on by default; each can be switched', () => {
+  assert.deepEqual(DEFAULTS.messageButtons, { link: true, 'open-tab': false, 'thread-link': true, bookmark: false, reminder: false });
+  const merged = mergeSettings({ messageButtons: { link: false, reminder: true, 'open-tab': 'yes', todo: true } });
+  assert.deepEqual(merged.messageButtons, { link: false, 'open-tab': false, 'thread-link': true, bookmark: false, reminder: true });
 });
 
-test('of the message buttons, the link and the thread link are on by default; each can be switched', () => {
-  assert.deepEqual(DEFAULTS.messageButtons, { link: true, 'markdown-link': false, 'open-tab': false, 'thread-link': true, code: false, bookmark: false, reminder: false });
-  const merged = mergeSettings({ messageButtons: { link: false, code: true, 'open-tab': 'yes', todo: true } });
-  assert.deepEqual(merged.messageButtons, { link: false, 'markdown-link': false, 'open-tab': false, 'thread-link': true, code: true, bookmark: false, reminder: false });
+test('either of the two old banner switches stored as off keeps banners shown', () => {
+  for (const noise of [{ enabled: false }, { heuristic: false }, { enabled: true, heuristic: false }, { enabled: false, heuristic: true }]) {
+    assert.deepEqual(mergeSettings({ noise }).noise, { enabled: false }, JSON.stringify(noise));
+  }
+  assert.deepEqual(mergeSettings({ noise: { enabled: true, heuristic: true } }).noise, { enabled: true });
+});
+
+test('keys left over from removed features are dropped, and the rest of what was saved holds', () => {
+  const merged = mergeSettings({
+    copyMarkdown: { enabled: true },
+    mentionGroups: { enabled: true, mode: 'members' },
+    noise: { enabled: true, rules: { rail: false } },
+    messageButtons: { link: false, code: true, 'markdown-link': true, bookmark: true },
+    grouping: { enabled: false },
+  });
+  assert.deepEqual(merged, {
+    ...DEFAULTS,
+    grouping: { ...DEFAULTS.grouping, enabled: false },
+    messageButtons: { ...DEFAULTS.messageButtons, link: false, bookmark: true },
+  });
 });

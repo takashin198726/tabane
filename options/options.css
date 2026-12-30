@@ -1,0 +1,110 @@
+/* The options page: one row per feature, in a light and a dark palette. */
+:root {
+  color-scheme: light dark;
+  --page: #f6f6f7;
+  --card: #ffffff;
+  --text: #1d1c1d;
+  --muted: #59585b;
+  --line: #dddce0;
+  --off: #6b6a6f;
+  --on: #1264a3;
+  --accent: #0f5a93;
+  --error: #a8231c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1a1b1e;
+    --card: #232428;
+    --text: #ececee;
+    --muted: #b3b2b9;
+    --line: #393a40;
+    --off: #9b9aa1;
+    --on: #2b7fbf;
+    --accent: #7cc0f0;
+    --error: #ff9d95;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto;
+  padding: 16px 16px 24px;
+  /* 360px less a scrollbar that takes room. */
+  min-width: 340px;
+  max-width: 600px;
+  font: 14px/1.5 -apple-system, "Helvetica Neue", "Hiragino Sans", sans-serif;
+  background: var(--page);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  /* Japanese wraps between phrases, not leaving one character behind (Chrome 119+). */
+  word-break: auto-phrase;
+}
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 13px; margin: 20px 0 0; padding: 0 2px; }
+p { margin: 0; }
+.lead { color: var(--muted); font-size: 12px; padding: 0 2px; }
+ul { list-style: none; margin: 6px 0 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.row + .row { border-top: 1px solid var(--line); }
+
+.item { display: flex; align-items: center; gap: 16px; padding: 10px 14px; cursor: pointer; }
+.text { flex: 1; min-width: 0; display: block; }
+.name { display: block; font-weight: 600; }
+.desc { display: block; color: var(--muted); font-size: 12px; }
+.badge { display: inline-block; margin-left: 4px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* What only refines the row above it. */
+.child .item, .sub { padding-left: 34px; }
+.child .name { font-weight: 500; }
+.row:has([data-needs]:disabled) .item { opacity: .45; cursor: default; }
+
+details { margin: -6px 14px 0; padding-bottom: 8px; font-size: 12px; }
+summary { width: fit-content; cursor: pointer; color: var(--accent); }
+details p { margin-top: 4px; color: var(--muted); }
+code { font: 12px/1.4 ui-monospace, "SFMono-Regular", Menlo, monospace; }
+
+.sub { padding-right: 14px; padding-bottom: 10px; }
+.sub label { display: block; font-size: 12px; font-weight: 600; }
+.sub input { width: 100%; margin: 4px 0; padding: 5px 8px; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--off); border-radius: 6px; }
+.sub input::placeholder { color: var(--muted); }
+.hint, .status { color: var(--muted); font-size: 12px; }
+.status[data-off] { color: var(--text); font-weight: 600; }
+.error { padding: 0 14px 10px; color: var(--error); font-size: 12px; font-weight: 600; }
+
+select { flex: none; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--off); border-radius: 6px; padding: 2px 6px; }
+
+/* A checkbox drawn as a switch: the knob's place says on or off, not only the colour. */
+input[role="switch"] {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid var(--off);
+  border-radius: 11px;
+  background: transparent;
+  cursor: pointer;
+}
+input[role="switch"]::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--off);
+  transition: transform .12s;
+}
+input[role="switch"]:checked { border-color: var(--on); background: var(--on); }
+input[role="switch"]:checked::before { transform: translateX(18px); background: #fff; }
+input:disabled, select:disabled { cursor: default; }
+input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  input[role="switch"]::before { transition: none; }
+}
+@media (forced-colors: active) {
+  input[role="switch"]::before { border: 7px solid CanvasText; }
+}

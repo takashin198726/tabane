@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>tabane fixture — fake Slack</title>
 <link rel="stylesheet" href="/src/sidebar-grouping.css">
-<link rel="stylesheet" href="/src/copy-markdown.css">
+<link rel="stylesheet" href="/src/message-buttons.css">
 <link rel="stylesheet" href="/src/noise.css">
 <style>
   body { margin: 0; font: 15px/1.4 -apple-system, "Helvetica Neue", sans-serif; display: flex; min-height: 100vh; }
@@ -148,7 +148,6 @@ timeout: 30</pre>
     <button id="add-banner">Slack adds a new upsell banner later</button>
     <button id="toggle-grouping">Toggle grouping setting</button>
     <button id="toggle-noise">Toggle noise setting</button>
-    <button id="rule-activity">Toggle rule: hide Activity tab</button>
     <span id="hidden-count"></span>
     <pre id="log"></pre>
   </div>
@@ -195,9 +194,9 @@ timeout: 30</pre>
   }
 
   const log = (msg) => { const el = document.getElementById('log'); el.textContent += msg + '\n'; el.scrollTop = el.scrollHeight; };
-  document.addEventListener('tabane:copied', (e) => { log('--- written: ' + e.detail.written + (e.detail.thread ? ' thread count: ' + e.detail.count : '') + ' ---\n--- markdown ---\n' + e.detail.markdown + '\n--- html ---\n' + e.detail.html); });
+  document.addEventListener('tabane:copied', (e) => { log('--- ' + e.detail.button + ' written: ' + e.detail.written + ' ---\n' + e.detail.text); });
 
-  const hiddenCount = () => { document.getElementById('hidden-count').textContent = 'hidden by heuristic: ' + document.querySelectorAll('[data-tabane-noise]').length + ' / html classes: ' + document.documentElement.className; };
+  const hiddenCount = () => { document.getElementById('hidden-count').textContent = 'hidden by heuristic: ' + document.querySelectorAll('[data-tabane-noise]').length + ''; };
   setInterval(hiddenCount, 500);
 
   document.getElementById('add-banner').onclick = () => {
@@ -217,14 +216,9 @@ timeout: 30</pre>
   };
   document.getElementById('toggle-grouping').onclick = () => flip('grouping.enabled');
   document.getElementById('toggle-noise').onclick = () => flip('noise.enabled');
-  document.getElementById('rule-activity').onclick = async () => {
-    const s = await chrome.storage.sync.get();
-    s.noise ??= {}; s.noise.rules ??= {}; s.noise.rules['rail-activity'] = !s.noise.rules['rail-activity'];
-    await chrome.storage.sync.set(s); log('rule rail-activity -> ' + s.noise.rules['rail-activity']);
-  };
 </script>
 <script src="/src/sidebar-grouping.js"></script>
-<script src="/src/copy-markdown.js"></script>
+<script src="/src/message-buttons.js"></script>
 <script src="/src/noise.js"></script>
 </body>
 </html>

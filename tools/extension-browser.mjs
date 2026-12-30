@@ -5,7 +5,8 @@
 // It is started unable to resolve any host name, so neither a page nor the browser itself
 // reaches a site; answer() lets a caller stand in for one.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -30,6 +31,13 @@ for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
 export function tidyOnExit(tidy) {
   tidying.add(tidy);
   return () => tidying.delete(tidy);
+}
+
+// The id Chrome gives an unpacked extension whose manifest has no "key": the first 16 bytes of
+// the SHA-256 of its directory's path, written with the letters a to p.
+export function unpackedExtensionId(directory) {
+  const hex = createHash('sha256').update(realpathSync(directory)).digest('hex').slice(0, 32);
+  return Array.from(hex, (digit) => String.fromCharCode(97 + Number.parseInt(digit, 16))).join('');
 }
 
 // run({ extensionId, open }) gets the id of the loaded extension (undefined without one) and
@@ -60,13 +68,15 @@ export async function withBrowser({ binary, extensionDir, windowSize = [1200, 80
   });
   try {
     const portFile = join(profile, 'DevToolsActivePort');
-    for (let i = 0; i < 150 && !existsSync(portFile) && !failed; i++) {
+    // The browser may be caught between creating the file and writing its two lines.
+    const portLines = () => (existsSync(portFile) ? readFileSync(portFile, 'utf8').trim().split('\n') : []);
+    for (let i = 0; i < 150 && portLines().length < 2 && !failed; i++) {
       await sleep(100);
     }
     if (failed) {
       throw new Error(`could not start ${binary}: ${failed.message}`);
     }
-    const [port, path] = readFileSync(portFile, 'utf8').trim().split('\n');
+    const [port, path] = portLines();
     const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`);
     await new Promise((resolve, reject) => {
       ws.onopen = resolve;
@@ -160,15 +170,22 @@ export async function withBrowser({ binary, extensionDir, windowSize = [1200, 80
     };
 
     let extensionId;
-    for (let i = 0; extensionDir && i < 50 && !extensionId; i++) {
-      const { result: { targetInfos } } = await send('Target.getTargets');
-      extensionId = targetInfos.map((target) => /^chrome-extension:\/\/([a-p]{32})\/src\/background\.js$/.exec(target.url)?.[1]).find(Boolean);
-      if (!extensionId) {
+    if (extensionDir) {
+      extensionId = unpackedExtensionId(extensionDir);
+      // The extension has no service worker to show that it loaded: ask it for its manifest.
+      const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
+      const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
+      let loaded = false;
+      for (let i = 0; i < 50 && !loaded; i++) {
+        await send('Page.navigate', { url: `chrome-extension://${extensionId}/manifest.json` }, sessionId);
         await sleep(200);
+        const { result } = await send('Runtime.evaluate', { expression: 'document.body?.innerText.includes("manifest_version") === true', returnByValue: true }, sessionId);
+        loaded = result?.result?.value === true;
       }
-    }
-    if (extensionDir && !extensionId) {
-      throw new Error('the extension did not load');
+      await send('Target.closeTarget', { targetId });
+      if (!loaded) {
+        throw new Error('the extension did not load');
+      }
     }
     // The URLs of the open tabs.
     const pageUrls = async () => {

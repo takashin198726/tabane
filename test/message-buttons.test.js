@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MESSAGE_BUTTONS, parsePermalink, threadRootFromLinks, threadRootLink } from '../src/lib/message-buttons.js';
+import { parsePermalink, threadRootFromLinks, threadRootLink } from '../src/lib/message-buttons.js';
 
 const HOST = 'https://acme.slack.com';
 const NOT_PERMALINKS = [
@@ -17,15 +17,6 @@ const NOT_PERMALINKS = [
   42,
   {},
 ];
-
-test('the registry lists the buttons that can be switched on, each with a label and a default', () => {
-  assert.deepEqual(MESSAGE_BUTTONS.map((button) => button.id), ['link', 'markdown-link', 'open-tab', 'thread-link', 'code', 'bookmark', 'reminder']);
-  for (const button of MESSAGE_BUTTONS) {
-    assert.equal(typeof button.label, 'string');
-    assert.ok(button.label.length > 0);
-    assert.equal(typeof button.enabledByDefault, 'boolean');
-  }
-});
 
 test('a permalink is read into its parts', () => {
   assert.deepEqual(parsePermalink(`${HOST}/archives/C0AAA/p1700000000000100`), {

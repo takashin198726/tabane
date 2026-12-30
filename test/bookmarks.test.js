@@ -1,8 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOOKMARK_MESSAGES, createLock, savedItemState, waitFor } from '../src/lib/bookmarks.js';
-import { MESSAGE_BUTTONS } from '../src/lib/message-buttons.js';
-import { NOISE_RULES } from '../src/lib/noise.js';
 import { DEFAULTS, mergeSettings } from '../src/lib/settings.js';
 
 // The three states of Slack's data-qa="later" menu item, as read in the sandbox (2026-12-22).
@@ -70,14 +68,11 @@ test('the lock is released when a task throws', async () => {
   assert.equal(lock.running, false);
 });
 
-test('both buttons and the to-do rule are off by default and can be switched on', () => {
-  assert.equal(MESSAGE_BUTTONS.find((button) => button.id === 'bookmark')?.enabledByDefault, false);
+test('both bookmark buttons are off by default and can be switched on', () => {
   assert.equal(DEFAULTS.messageButtons.bookmark, false);
   assert.equal(DEFAULTS.bookmarks.rail, false);
-  assert.equal(NOISE_RULES.find((rule) => rule.id === 'action-todo')?.enabledByDefault, false);
-  const merged = mergeSettings({ messageButtons: { bookmark: true }, bookmarks: { rail: true }, noise: { rules: { 'action-todo': true } } });
+  const merged = mergeSettings({ messageButtons: { bookmark: true }, bookmarks: { rail: true } });
   assert.equal(merged.messageButtons.bookmark, true);
   assert.equal(merged.bookmarks.rail, true);
-  assert.equal(merged.noise.rules['action-todo'], true);
   assert.equal(mergeSettings({ bookmarks: { rail: 'yes' } }).bookmarks.rail, false);
 });

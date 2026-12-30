@@ -2,72 +2,149 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tabane 設定</title>
-<style>
-  body { font: 14px/1.6 -apple-system, "Helvetica Neue", "Hiragino Sans", sans-serif; margin: 0; padding: 16px 20px; min-width: 360px; color: #1d1c1d; }
-  h1 { font-size: 16px; margin: 0 0 12px; }
-  h2 { font-size: 13px; margin: 18px 0 6px; color: #616061; text-transform: uppercase; letter-spacing: .04em; }
-  label { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
-  label.sub { padding-left: 24px; }
-  select { margin-left: 4px; }
-  p.note { color: #616061; font-size: 12px; margin: 6px 0 0; }
-  p.note[data-off] { color: #1d1c1d; font-weight: 600; }
-  fieldset { border: 0; padding: 0; margin: 0; }
-  fieldset:disabled { opacity: .5; }
-  #rosters { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; }
-  #rosters li { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; }
-  #rosters .members { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #616061; }
-  #rosters .origin { color: #616061; border: 1px solid #c8c8c8; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
-</style>
+<link rel="stylesheet" href="options.css">
 </head>
 <body>
 <h1>tabane</h1>
+<p class="lead">変更はすぐに保存されます</p>
 
-<h2>サイドバー</h2>
-<label><input type="checkbox" data-path="grouping.enabled"> 接頭辞でチャンネルをツリー表示する</label>
-<label class="sub"><input type="checkbox" data-path="grouping.folding"> 罫線（┬）のクリックでグループを折りたためるようにする</label>
-<label class="sub">ネストの深さ
-  <select data-path="grouping.maxDepth" data-type="number">
-    <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
-  </select>
-</label>
+<section aria-labelledby="h-sidebar">
+<h2 id="h-sidebar">サイドバー</h2>
+<ul>
+  <li class="row">
+    <label class="item">
+      <span class="text"><span class="name"><span id="n-tree">チャンネルをツリーで表示</span></span><span class="desc" id="d-tree">名前の接頭辞（<code>proj-</code>）ごとにまとめます</span></span>
+      <input type="checkbox" role="switch" data-path="grouping.enabled" aria-labelledby="n-tree" aria-describedby="d-tree">
+    </label>
+  </li>
+  <li class="row child">
+    <label class="item">
+      <span class="text"><span class="name"><span id="n-folding">グループを折りたたむ</span></span><span class="desc" id="d-folding">罫線（┬）のクリックで開閉します</span></span>
+      <input type="checkbox" role="switch" data-path="grouping.folding" data-needs="grouping.enabled" aria-labelledby="n-folding" aria-describedby="d-folding">
+    </label>
+  </li>
+  <li class="row child">
+    <label class="item">
+      <span class="text"><span class="name" id="n-depth">階層の深さ</span><span class="desc" id="d-depth">ツリーを何段まで分けるかを選びます</span></span>
+      <select data-path="grouping.maxDepth" data-type="number" data-needs="grouping.enabled" aria-labelledby="n-depth" aria-describedby="d-depth">
+        <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+      </select>
+    </label>
+  </li>
+  <li class="row">
+    <label class="item">
+      <span class="text"><span class="name"><span id="n-column">ワークスペース列</span> <span class="badge">再読み込みで反映</span></span><span class="desc" id="d-column">サインイン中のワークスペースを左端に並べます</span></span>
+      <input type="checkbox" role="switch" data-path="workspaceSwitcher.column" aria-labelledby="n-column" aria-describedby="d-column">
+    </label>
+    <details>
+      <summary>詳しく<span class="hidden">（ワークスペース列）</span></summary>
+      <p>全ワークスペースを列に載せるため、ON のあいだは Slack に ChromeOS だと名乗ります。</p>
+      <p>列の表示はすぐ切り替わります。名乗りの切り替えは、Slack を次に読み込んだときから効きます（Slack のタブを開かずに切り替えたときは、2 回目の読み込みから）。</p>
+      <p>OFF でも、ワークスペースは左上のアイコンから切り替えられます。</p>
+    </details>
+  </li>
+  <li class="row">
+    <label class="item">
+      <span class="text"><span class="name"><span id="n-rail">ブックマークの入口</span></span><span class="desc" id="d-rail">左のレールから保存済みの一覧を開きます</span></span>
+      <input type="checkbox" role="switch" data-path="bookmarks.rail" aria-labelledby="n-rail" aria-describedby="d-rail">
+    </label>
+    <details>
+      <summary>詳しく<span class="hidden">（ブックマークの入口）</span></summary>
+      <p>Slack のホームにある「保存済み」を、拡張が代わりに押します。</p>
+      <p>ブックマークを一度もしていないと、一覧はまだ開けません。</p>
+    </details>
+  </li>
+</ul>
+</section>
 
-<h2>メッセージ</h2>
-<label><input type="checkbox" data-path="copyMarkdown.enabled"> ホバーツールバーに「Markdown でコピー」を追加する</label>
-<p class="note">クリックで本文、Shift+クリックで引用元（投稿者・時刻・チャンネル・リンク）付き。スレッド枠のヘッダにはスレッド全体をコピーするボタンが付きます。Slack に貼り戻すと書式が保たれます。</p>
-<div id="message-buttons"></div>
-<p class="note">ボタンは 1 つずつ ON / OFF できます。「リンクをコピー」はメッセージの URL、「Markdown リンクでコピー」は <code>[投稿者 · 時刻 · チャンネル](URL)</code>、「スレッドのリンクをコピー」はスレッドの最初のメッセージの URL をコピーします。</p>
+<section aria-labelledby="h-posts">
+<h2 id="h-posts">投稿のボタン</h2>
+<p class="lead">投稿にマウスを乗せると出るボタンです</p>
+<ul>
+  <li class="row">
+    <label class="item">
+      <span class="text"><span class="name"><span id="n-link">リンクをコピー</span></span><span class="desc" id="d-link">投稿の URL をコピーします</span></span>
+      <input type="checkbox" role="switch" data-path="messageButtons.link" aria-labelledby="n-link" aria-describedby="d-link">
+    </label>
+  </li>
+  <li class="row">
+    <label class="item">
+      <span class="text"><span class="name"><span id="n-tab">新しいタブで開く</span></span><span class="desc" id="d-tab">投稿を別のタブで開きます</span></span>
+      <input type="checkbox" role="switch" data-path="messageButtons.open-tab" aria-labelledby="n-tab" aria-describedby="d-tab">
+    </label>
+  </li>
+  <li class="row">
+    <label class="item">
+      <span class="text"><span class="name"><span id="n-bookmark">ブックマークに追加</span></span><span class="desc" id="d-bookmark">投稿を Slack のブックマークに入れます</span></span>
+      <input type="checkbox" role="switch" data-path="messageButtons.bookmark" aria-labelledby="n-bookmark" aria-describedby="d-bookmark">
+    </label>
+    <details>
+      <summary>詳しく<span class="hidden">（ブックマークに追加）</span></summary>
+      <p>Slack 自身のメニューを、拡張が代わりに押します。</p>
+      <p>すでにブックマーク済みの投稿は外しません。</p>
+      <p>To-do に入っている投稿は、ブックマークへ移ります（Slack の「保存済みに移動」と同じ）。</p>
+    </details>
+  </li>
+  <li class="row">
+    <label class="item">
+      <span class="text"><span class="name"><span id="n-reminder">リマインダーを追加</span></span><span class="desc" id="d-reminder">時刻の一覧を開きます。時刻は自分で選びます</span></span>
+      <input type="checkbox" role="switch" data-path="messageButtons.reminder" aria-labelledby="n-reminder" aria-describedby="d-reminder">
+    </label>
+    <details>
+      <summary>詳しく<span class="hidden">（リマインダーを追加）</span></summary>
+      <p>Slack 自身のメニューの「リマインダー」を、拡張が代わりに開きます。</p>
+    </details>
+  </li>
+  <li class="row">
+    <label class="item">
+      <span class="text"><span class="name"><span id="n-emoji">いつもの絵文字</span></span><span class="desc" id="d-emoji">決めた絵文字を並べ、1 回でリアクションを付けます</span></span>
+      <input type="checkbox" role="switch" data-path="fixedEmoji.enabled" aria-labelledby="n-emoji" aria-describedby="d-emoji">
+    </label>
+    <details>
+      <summary>詳しく<span class="hidden">（いつもの絵文字）</span></summary>
+      <p>Slack の名前（<code>:tada:</code>）で書きます。よく使う絵文字は、そのまま貼っても読み替えます（👍 → <code>:+1:</code>）。カスタム絵文字も名前で書けます。</p>
+      <p>絵文字はホバーツールバーの下に 1 段で並びます。押すと、拡張が Slack の絵文字ピッカーを操作してリアクションを付けます（トークンは使いません）。</p>
+      <p>付けられなかったときは何も付けず、ボタンが赤くなります。すでに付けているリアクションを押すと、Slack の仕様どおり外れます。</p>
+    </details>
+    <div class="sub">
+      <label for="fixed-emoji-input">並べる絵文字</label>
+      <input type="text" id="fixed-emoji-input" data-path="fixedEmoji.emoji" placeholder=":+1: :tada: :pray:" autocomplete="off" spellcheck="false" aria-describedby="fixed-emoji-hint fixed-emoji-status">
+      <p class="hint" id="fixed-emoji-hint">最大 10 個、並べたい順に書きます。Enter を押すか、欄の外を押すと保存します</p>
+      <p class="status" id="fixed-emoji-status" role="status"></p>
+    </div>
+  </li>
+  <li class="row">
+    <label class="item">
+      <span class="text"><span class="name"><span id="n-thread">スレッドのリンクをコピー</span></span><span class="desc" id="d-thread">スレッド枠の上に出ます。最初の投稿の URL をコピーします</span></span>
+      <input type="checkbox" role="switch" data-path="messageButtons.thread-link" aria-labelledby="n-thread" aria-describedby="d-thread">
+    </label>
+  </li>
+</ul>
+</section>
 
-<label><input type="checkbox" data-path="bookmarks.rail"> 左のレールに「ブックマーク」を追加する（Slack のホームの「保存済み」を開く）</label>
-<p class="note">「ブックマークに追加」と「ブックマーク」は、Slack 自身のメニューとサイドバーの項目を拡張が代わりに押します。すでにブックマーク済みの投稿は外しません。To-do に入っている投稿はブックマークへ移ります（Slack の「保存済みに移動」と同じ）。ブックマークを一度もしていないと、一覧はまだ開けません。</p>
-
-<label><input type="checkbox" data-path="mentionGroups.enabled"> 入力欄のメンションをクリックして、所属するユーザーグループや名簿に差し替える</label>
-<p class="note">所属の対応表は <code>tools/fetch-usergroups.mjs</code> が作ります。拡張はトークンを持たず、Slack API も呼びません。</p>
-<p class="note" id="mention-groups-status" role="status"></p>
-<p class="note">ゲストを含む集まりは「名簿」にできます。入力欄にメンションを並べ、どれかをクリックして「この N 人を名簿に保存」を選びます。名簿に入っている人のメンションをクリックすると、全員の個人メンションに展開できます。</p>
-<ul id="rosters"></ul>
-
-<h2>ノイズ除去</h2>
-<label><input type="checkbox" data-path="noise.enabled"> ノイズ除去を使う</label>
-<fieldset id="noise-fieldset">
-  <label class="sub"><input type="checkbox" data-path="noise.heuristic"> トライアル・アップグレード・ヒントのバナーを自動で隠す（新しい訴求にも対応）</label>
-  <div id="noise-rules"></div>
-</fieldset>
-
-<h2>ワークスペース</h2>
-<label><input type="checkbox" data-path="workspaceSwitcher.column"> 左端にワークスペース列を常時表示する</label>
-<p class="note">OFF にすると列の分だけ本文とスレッド枠が広がります。ワークスペースはこれまで通り左上のアイコンから切り替えられます。</p>
-
-<h2>固定絵文字</h2>
-<label><input type="checkbox" data-path="fixedEmoji.enabled"> ホバーツールバーの下に、決めた絵文字を 1 段で並べる</label>
-<label class="sub">絵文字（最大 10 個・並べたい順）
-  <input type="text" id="fixed-emoji-input" data-path="fixedEmoji.emoji" size="48" placeholder=":+1: :tada: :pray:" autocomplete="off" spellcheck="false">
-</label>
-<p class="note" id="fixed-emoji-status" role="status"></p>
-<p class="note">Slack の名前（<code>:tada:</code>）で書きます。よく使う絵文字はそのまま貼っても読み替えます（👍 → <code>:+1:</code>）。カスタム絵文字も名前で書けます。押すと、拡張が Slack の絵文字ピッカーを操作してそのリアクションを付けます（トークンは使いません）。付けられなかったときは何も付けず、ボタンが赤くなります。すでに付けているリアクションを押すと、Slack の仕様どおり外れます。</p>
-
-<h2>常時 ON</h2>
-<p class="note">「ブラウザで開く」と、ワークスペース列に全ワークスペースを載せるための ChromeOS 偽装は設定に関係なく動きます。切りたい場合は拡張ごと無効にしてください。</p>
+<section aria-labelledby="h-view">
+<h2 id="h-view">表示と移動</h2>
+<ul>
+  <li class="row">
+    <label class="item">
+      <span class="text"><span class="name"><span id="n-banner">宣伝のバナーを隠す</span></span><span class="desc" id="d-banner">トライアル、アップグレード、ヒントの表示を消します</span></span>
+      <input type="checkbox" role="switch" data-path="noise.enabled" aria-labelledby="n-banner" aria-describedby="d-banner">
+    </label>
+    <details>
+      <summary>詳しく<span class="hidden">（宣伝のバナーを隠す）</span></summary>
+      <p>決まった場所のバナーだけでなく、新しい宣伝の表示も見分けて隠します。</p>
+    </details>
+  </li>
+  <li class="row">
+    <label class="item">
+      <span class="text"><span class="name"><span id="n-browser">リンクをブラウザで開く</span></span><span class="desc" id="d-browser">メッセージのリンクを、デスクトップアプリを待たずに開きます</span></span>
+      <input type="checkbox" role="switch" data-path="openInBrowser.enabled" aria-labelledby="n-browser" aria-describedby="d-browser">
+    </label>
+  </li>
+</ul>
+</section>
 
 <script type="module" src="options.js"></script>
 </body>

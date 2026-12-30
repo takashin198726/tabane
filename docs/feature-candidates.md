@@ -2,9 +2,11 @@
 
 tabane に次に載せる機能を選ぶための調査メモ。既存拡張・userscript の機能棚卸し、ブラウザ版 Slack への不満（Reddit / HN / GitHub / ブログ）、日本語圏の記事（Qiita / Zenn / note）の 3 方向から集め、tabane の制約で絞り込んだ。
 
+2026-12-30 の [ADR-0010](decisions/0010-fewer-features-each-with-a-switch.md) で、下の #3 のうち項目ごとの非表示と、#4 の Markdown コピーは拡張から消した。残したのはバナーを隠す機能だけ。以下は調査当時の記録。
+
 ## 評価の前提
 
-- **実装方式は content script + CSS/DOM 注入のみ**。拡張は Slack API を呼ばず、トークンを持たない。外部バックエンドも使わない（2026-12-02 の [ADR-0001](decisions/0001-usergroup-directory-outside-the-extension.md) で、拡張の外のスクリプトが公式 API を呼ぶことは認めた）
+- **実装方式は content script + CSS/DOM 注入のみ**。拡張は Slack API を呼ばず、トークンを持たない。外部バックエンドも使わない（拡張の外のスクリプトが公式 API を呼ぶことを一時認めたが、[ADR-0010](decisions/0010-fewer-features-each-with-a-switch.md) でその機能ごと消した）
 - **壊れにくさを最優先**。CSS だけ、または DOM を読むだけ（書き換えない）の機能ほど Slack の DOM 変更に強い
 - **維持されている既存拡張と正面から被るものは避ける**（Slack-Privacy-Extension、Neutral Face Emoji Tools、Slack Custom Emoji Manager など）
 - 用途は個人ワークスペース（未審査の拡張を業務 Slack に入れない、という決定は変わらず）
