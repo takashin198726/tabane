@@ -36,7 +36,7 @@ bold and keeps a badge with the number of mentions.
 <details>
 <summary>Options page</summary>
 
-<img src="docs/images/options.png" width="640" alt="The options page: one checkbox per feature, under sidebar, screen and messages">
+<img src="docs/images/options.png" width="640" alt="The options page: three groups (sidebar, message buttons, view and navigation), each feature with its name, a line of description and a switch">
 
 </details>
 
@@ -71,6 +71,8 @@ no build step and no runtime dependencies, so that keeping up with Slack's DOM c
 Every feature in the table is switched on or off on its own in the options page
 (`chrome://extensions` → tabane → **Details** → **Extension options**); grouping and folding, and the two
 bookmark buttons, have separate switches.
+The page is in Japanese, in three groups: サイドバー (sidebar), 投稿のボタン (message buttons) and 表示と移動
+(view and navigation); the fixed emoji row is called いつもの絵文字 there.
 
 ## Install
 
