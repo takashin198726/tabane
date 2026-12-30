@@ -49,13 +49,21 @@ function renderFixedEmojiStatus(settings) {
   if (names.length === 0) {
     notes.push('空のあいだは何も表示しません');
   }
+  // Typed but not switched on: nothing shows on the toolbar, and the page would otherwise only say "N / 10".
+  const off = names.length > 0 && settings.fixedEmoji.enabled !== true;
+  if (off) {
+    notes.push('いまは OFF のため表示されません。上のチェックを入れると表示されます');
+  }
   if (truncated > 0) {
     notes.push(`${MAX_FIXED_EMOJI} 個を超えた ${truncated} 個は使いません`);
   }
   if (ignored.length > 0) {
     notes.push(`読み取れず外した: ${ignored.join(' ')}`);
   }
-  document.getElementById('fixed-emoji-status').textContent = notes.join('。');
+  const status = document.getElementById('fixed-emoji-status');
+  status.textContent = notes.join('。');
+  status.toggleAttribute('data-off', off); // darker and bold in the CSS, besides the words
+
 }
 
 async function onChange(event) {
