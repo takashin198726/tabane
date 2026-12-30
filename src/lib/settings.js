@@ -10,6 +10,7 @@ export const DEFAULTS = Object.freeze({
   mentionGroups: Object.freeze({ enabled: true }),
   // emoji: names as typed in the options page; src/lib/fixed-emoji.js reads them.
   fixedEmoji: Object.freeze({ enabled: false, emoji: '' }),
+  bookmarks: Object.freeze({ rail: false }),
   workspaceSwitcher: Object.freeze({ column: true }),
   noise: Object.freeze({
     enabled: true,

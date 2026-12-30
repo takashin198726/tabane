@@ -52,6 +52,18 @@
         "https://app.slack.com/*"
       ],
       "js": [
+        "src/bookmarks.js"
+      ],
+      "css": [
+        "src/bookmarks.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://app.slack.com/*"
+      ],
+      "js": [
         "src/noise.js"
       ],
       "css": [

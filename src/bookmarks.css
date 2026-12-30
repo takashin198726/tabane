@@ -1,0 +1,45 @@
+/* src/bookmarks.js: the hover button, the rail button, the menu it opens out of sight. */
+
+.tabane-bookmark-button svg {
+  display: block;
+}
+
+.tabane-bookmark-button--done {
+  color: #2bac76 !important;
+}
+
+.tabane-bookmark-button--failed {
+  color: #e01e5a !important;
+}
+
+/* While the extension presses an item in Slack's menu, the menu is neither seen nor hit. */
+html.tabane-bookmarks-hide-menu .ReactModal__Overlay:has([data-qa="menu_items"]),
+html.tabane-bookmarks-hide-menu .ReactModal__Content:has([data-qa="menu_items"]) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.tabane-bookmarks-rail__button svg {
+  display: block;
+}
+
+.tabane-bookmarks-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 10000;
+  max-width: min(560px, 90vw);
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #1d1c1d;
+  color: #fff;
+  font: 13px/1.5 -apple-system, "Helvetica Neue", "Hiragino Sans", sans-serif;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  /* Shown over the messages: clicks go through to what is underneath. */
+  pointer-events: none;
+}
+
+.tabane-bookmarks-toast--error {
+  background: #a51a4a;
+}

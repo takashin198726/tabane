@@ -7,6 +7,7 @@ html.tabane-hide-rail-agents .p-tab_rail__button:has(.p-tab_rail__button__label-
 html.tabane-hide-shortcut-hints .p-tab_rail__shortcut_hint,
 html.tabane-hide-shortcut-hints .p-team_sidebar__shortcut_hint,
 html.tabane-hide-action-later [data-qa="message-actions"] .c-message_actions__overflow_item:has([data-qa="later"]),
+html.tabane-hide-action-todo [data-qa="message-actions"] .c-message_actions__overflow_item:has([data-qa="add_to_later_todos"]),
 html.tabane-hide-action-forward [data-qa="message-actions"] .c-message_actions__overflow_item:has([data-qa="share_message"]),
 html.tabane-hide-unread-banner .p-message_pane__unread_banner {
   display: none !important;
