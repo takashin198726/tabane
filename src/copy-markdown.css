@@ -1,5 +1,6 @@
 .tabane-copy-button svg,
-.tabane-copy-thread-button svg {
+.tabane-copy-thread-button svg,
+.tabane-code-button svg {
   display: block;
 }
 
@@ -65,4 +66,34 @@
 
 @keyframes tabane-pulse {
   50% { opacity: 0.4; }
+}
+
+.tabane-code-button {
+  position: fixed;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(var(--sk_foreground_low, 29, 28, 29), 0.13);
+  border-radius: 6px;
+  background: rgba(var(--sk_primary_background, 255, 255, 255), 1);
+  color: rgba(var(--sk_primary_foreground, 29, 28, 29), 0.7);
+  cursor: pointer;
+}
+
+.tabane-code-button[hidden] {
+  display: none;
+}
+
+.tabane-code-button:hover {
+  color: rgba(var(--sk_primary_foreground, 29, 28, 29), 1);
+}
+
+.tabane-code-button.tabane-copy-button--done {
+  color: #2bac76;
+}
+
+.tabane-code-button.tabane-copy-button--failed {
+  color: #e01e5a;
 }

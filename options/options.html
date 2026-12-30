@@ -34,6 +34,8 @@
 <h2>メッセージ</h2>
 <label><input type="checkbox" data-path="copyMarkdown.enabled"> ホバーツールバーに「Markdown でコピー」を追加する</label>
 <p class="note">クリックで本文、Shift+クリックで引用元（投稿者・時刻・チャンネル・リンク）付き。スレッド枠のヘッダにはスレッド全体をコピーするボタンが付きます。Slack に貼り戻すと書式が保たれます。</p>
+<div id="message-buttons"></div>
+<p class="note">ボタンは 1 つずつ ON / OFF できます。「リンクをコピー」はメッセージの URL、「Markdown リンクでコピー」は <code>[投稿者 · 時刻 · チャンネル](URL)</code>、「スレッドのリンクをコピー」はスレッドの最初のメッセージの URL をコピーします。</p>
 
 <label><input type="checkbox" data-path="mentionGroups.enabled"> 入力欄のメンションをクリックして、所属するユーザーグループや名簿に差し替える</label>
 <p class="note">所属の対応表は <code>tools/fetch-usergroups.mjs</code> が作ります。拡張はトークンを持たず、Slack API も呼びません。</p>

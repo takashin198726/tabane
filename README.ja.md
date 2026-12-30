@@ -28,6 +28,7 @@ English version: [README.md](README.md)
 <img src="docs/images/folding.gif" width="270" alt="proj グループの罫線をクリックして折りたたみ、もう一度クリックして開く">
 
 **Markdown でコピー** – ホバーツールバーに足したボタンを押すと、メッセージが Markdown と HTML の両方でクリップボードに入ります。
+隣のボタンはメッセージへのリンクをコピーします。ほかのボタンはオプションページで 1 つずつ ON にできます（[機能](#機能)）。
 
 <img src="docs/images/copy-markdown.gif" width="834" alt="メッセージにカーソルを載せ、ツールバーの Markdown ボタンを押すと緑に変わる">
 
@@ -80,6 +81,7 @@ Draft で止まっています。本リポジトリはネストを中心機能�
 | **ブラウザで開く** – デスクトップアプリを待たず「ブラウザで Slack を使う」リンクを踏む | `*.slack.com/archives/*`, `*.slack.com/ssb/redirect*` | [yumebayashi/Open-Slack-in-Browser-not-App](https://github.com/yumebayashi/Open-Slack-in-Browser-not-App) からの移植。**実 Slack で動作確認済み**（2026-09-08、シークレットウィンドウ） |
 | **ワークスペース切替バー** – Slack 自身が持つワークスペース列（ログイン中のワークスペースごとに 1 アイコン）を常時表示。ChromeOS の UA で全ワークスペースを列に載せ、CSS で隠された列を表示 | `app.slack.com` | **実 Slack で動作確認済み**（2026-09-08、6 ワークスペース） |
 | **Markdown でコピー** – ホバーツールバーのボタンで、メッセージを GitHub 風 Markdown（`text/plain`）と HTML（`text/html`）の両方でクリップボードへ。Markdown エディタには Markdown として、Slack に貼り戻すと書式付きで入る。Shift+クリックで引用元行（投稿者・時刻・チャンネル・パーマリンク）付き。転送メッセージは帰属付きの引用になり、スレッド枠ヘッダのボタンでスレッド全体を返信ごとの帰属行付きでコピーできる | `app.slack.com` | 単体・スレッド一括・転送メッセージのコピーとも**実 Slack で動作確認済み**（2026-09-08） |
+| **メッセージのボタン** – オプションページで 1 つずつ ON / OFF できる。ホバーツールバー: **リンクをコピー**（メッセージの URL。初期状態で ON）、**Markdown リンクでコピー**（`[投稿者 · 時刻 · チャンネル](URL)`。Slack などに貼るとタイトル付きリンクになる）、**新しいタブで開く**。スレッド枠のヘッダ: **スレッドのリンクをコピー**（スレッドの最初のメッセージの URL。初期状態で ON）。コードブロック: **コードをコピー**。新しいタブで開くのは `slack.com` のメッセージのパーマリンクだけ | `app.slack.com` | 実ブラウザと代役ページで確認（2026-12-04）。実 Slack で確かめたのはチャンネル枠のリンク形式だけで、スレッドの返信・コードブロック・ボタンの見た目は**未確認** |
 | **ノイズ除去** – トライアル／アップグレード／ヒントのバナーをヒューリスティック（バナーらしいクラス名 + 文言）で隠す。後から Slack が足す訴求にも効く。レールのタブ・ショートカット番号・ツールバーのボタン・未読バナーは項目ごとに ON/OFF | `app.slack.com` | ヒューリスティックは**実 Slack で動作確認済み**（Slack のヒントバナーを非表示）。トライアル・通知バナーは fixture で検証 |
 | **グループメンションへの差し替え** – 入力欄の個人メンションをクリックすると、その人が所属するユーザーグループがメニューに出る。選ぶとそのメンションだけがグループメンションに置き換わる。所属の対応表は別スクリプトが Slack API から取り、拡張はトークンを持たない（[設定](#グループメンションへの差し替え)） | `app.slack.com`（ユーザーグループのある有料プラン） | Slack Developer Program のサンドボックスの実画面にスクリプトを注入して、メニュー・キーボード操作・差し替えを確認済み（2026-12-02）。**拡張として読み込んだ状態と、差し替えたメンションの通知到達は未確認** |
 | **名簿メンション** – ゲストを含む集まりを「名簿」として持ち、名簿に入っている人のメンションをクリックすると全員の個人メンションに展開する。名簿は入力欄に並べたメンションから登録する。トークンも API も使わない（[使い方](#名簿メンション)） | `app.slack.com` | サンドボックスの実画面にスクリプトを注入して、登録・上書き・展開・キーボード操作を確認済み（2026-12-03）。拡張として読み込んだ状態では、Chrome for Testing 143 と代用ページで一覧・削除・メニュー・保存を確認済み（2026-12-03）。**拡張として読み込んだ状態での実 Slack 上の展開と、展開したメンションの通知到達は未確認** |
@@ -126,17 +128,28 @@ Chrome 111 以降が必要です（`"world": "MAIN"` のコンテンツスクリ
 
 1. [api.slack.com/apps](https://api.slack.com/apps) でアプリを作り、Bot Token Scopes に `usergroups:read` だけを付けてワークスペースにインストールする。
    Enterprise 組織のワークスペースでは `channels:read` も付ける（プライベートチャンネルでも使うなら `groups:read` も付け、そのチャンネルにアプリを追加する）
-2. Bot User OAuth Token をパスワードマネージャに保存する（ファイルやシェルの履歴に残さない）
-3. リポジトリのルートで取得スクリプトを実行する。`data/usergroups.json` ができる（git の管理外）
+2. リポジトリのルートで、Bot User OAuth Token を一度だけスクリプトに渡す。macOS がプロンプトで尋ね（貼り付けても表示されない）、
+   ログインキーチェーンに保存する。トークンはファイルにも、コマンドの引数にも、シェルの履歴にも残らない
 
    ```text
-   SLACK_USERGROUPS_TOKEN="$(op read 'op://<vault>/<item>/credential')" node tools/fetch-usergroups.mjs
+   node tools/fetch-usergroups.mjs --save-token
+   ```
+
+3. 取得スクリプトを実行する。`data/usergroups.json` ができる（git の管理外）
+
+   ```text
+   node tools/fetch-usergroups.mjs
    ```
 
 4. Slack のタブを開き、入力欄に入れた個人メンションをクリックする
 
 - 対応表はグループの増減やメンバーの入れ替えに追従しません。変わったら 3 を実行し直します。メニューの下に取得日が出ます
-- 複数のワークスペースで使うときは、ワークスペースごとに 3 を実行します。先に取ったワークスペースの分は残ります。
+- 複数のワークスペースで使うときは、ワークスペースごとに名前を付けてトークンを保存し、それぞれ 3 を実行します（`--save-token --account sales`、続けて `--account sales`）。先に取ったワークスペースの分は残ります。
+- トークンは環境変数からも渡せます（キーチェーンより優先）。どのシークレット管理でも使え、Linux と Windows ではこちらを使います。
+  1Password の例: `SLACK_USERGROUPS_TOKEN="$(op read 'op://<vault>/<item>/credential')" node tools/fetch-usergroups.mjs`
+- 保存したトークンは、ログイン中に自分の権限で動くプログラムからプロンプトなしで読めます（`security` コマンドで保存した他の項目と同じ）。消すには
+  `security delete-generic-password -s tabane-slack-usergroups -a default`
+  （この選択の損得は [ADR-0005](docs/decisions/0005-fetch-token-from-the-keychain.md)）
 - Enterprise 組織では、いま開いているチャンネルを持つワークスペースのグループだけが候補になります（他のワークスペースのグループは出ません）。
   取得後に作られたチャンネル、DM、「スレッド」「アクティビティ」の画面では候補が出ません。複数のワークスペースで共有しているチャンネルでは、候補にワークスペース名が付きます
 - 取得スクリプトが `data/usergroups.json.lock` を挙げて止まるときは、エラー文に従います。「no longer running」ならそのファイルを消して再実行し、「still running」なら先の実行が終わってから再実行します
@@ -205,9 +218,10 @@ Slack 拡張の死因はいつも同じで、Slack がマークアップを変�
 | （CSS） | `.p-client_workspace_wrapper` | クライアント本体。列の横に並ぶよう 60px 右にずらす |
 | copy `message` / `actionsGroup` | `[data-qa="message_container"]`, `[data-qa="message-actions"]` | メッセージとホバーツールバー。ここにコピーボタンを差し込む |
 | copy `richText` | `.p-rich_text_block` と `data-stringify-*` 属性 | 描画済みの本文。属性が太字・斜体・コード・引用・リスト・絵文字・メンションを表す |
-| copy `sender` / `timestamp` | `[data-qa="message_sender_name"]`, `a.c-timestamp`（`href`, `data-ts`） | Shift+クリック時の引用元行 |
+| copy `sender` / `timestamp` | `[data-qa="message_sender_name"]`, `a.c-timestamp`（`href`, `data-ts`） | Shift+クリック時の引用元行。`href` はメッセージのパーマリンク（`https://<workspace>.slack.com/archives/<C…>/p<数字>`。返信には `?thread_ts=<親>` が付く）で、リンク系のボタンがコピーしたり開いたりする |
+| copy `codeBlock` | `.p-rich_text_block` の中の `pre` | コードブロック。「コードをコピー」のボタンを右上に重ねる（ボタンは `<body>` の直下にあり、メッセージの中には入れない） |
 | copy `attachment` / `forwardedCard` | `.c-message_attachment`, `[data-qa="forwarded_message_card"]`（`[class^="byline"]`, `[class^="context"]`） | 転送メッセージ。投稿者・日付・場所付きの引用にする |
-| copy `threadPane` / `threadHeader` | `[data-qa="threads_flexpane"]`, `.p-flexpane_header`, `[data-qa="secondary-header-more"]` | スレッド枠。「その他」の前にスレッドコピーのボタンを置く |
+| copy `threadPane` / `threadHeader` | `[data-qa="threads_flexpane"]`, `.p-flexpane_header`, `[data-qa="secondary-header-more"]` | スレッド枠。「その他」の前にスレッドコピーとスレッドリンクのボタンを置く |
 | noise rules | `[data-qa="tab_rail_*_button"]`, `.p-tab_rail__shortcut_hint`, `.p-message_pane__unread_banner` など | 固定の非表示ルール。`src/lib/noise.js` の `NOISE_RULES` |
 | noise heuristic | `[class*="banner"]`, `[class*="upsell"]`, `[class*="trial"]` など + 文言 | トライアル／訴求／ヒントの判定対象 |
 | mention `composerMention` | `.ql-editor ts-mention`（`data-id`, `data-label`） | 入力欄のメンション。`data-id` が `U…` / `W…` なら個人、`S…` ならユーザーグループ。`data-label` は `@表示名` で、名簿はこの 2 つを保存する |
@@ -221,11 +235,11 @@ Slack 拡張の死因はいつも同じで、Slack がマークアップを変�
 
 ```text
 npm test                      # node --test。依存パッケージなし
-# 拡張を実ブラウザに読み込んで、オプションページとメニューを確かめる（Slack には接続しない）
+# 拡張を実ブラウザに読み込んで、オプションページ・メニュー・メッセージのボタンを確かめる（Slack には接続しない）
 TABANE_TEST_BROWSER="<Chrome for Testing binary>" node --test test/extension-browser.test.js
 python3 -m http.server 8765   # http://localhost:8765/test/fixture/ を開く
 python3 tools/make-icons.py   # アイコン再生成（Pillow が必要）
-node tools/fetch-usergroups.mjs   # ユーザーグループの対応表を取得（SLACK_USERGROUPS_TOKEN が必要）
+node tools/fetch-usergroups.mjs   # ユーザーグループの対応表を取得（トークンはキーチェーンか SLACK_USERGROUPS_TOKEN から）
 node tools/build-rosters.mjs --check   # 配る名簿を作って検査する（tabane.config.mjs が必要）
 # README の画像を作り直す（ImageMagick が必要。Slack には接続しない）
 node tools/readme-images/make.mjs --browser "<Chrome for Testing binary>"

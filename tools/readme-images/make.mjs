@@ -217,7 +217,7 @@ async function main() {
       await copying.frame(0.8);
       await copying.glide({ x: first.x + first.width / 2, y: first.y + first.height / 2 });
       await copying.frame(0.5);
-      const button = await centre('.tabane-copy-button');
+      const button = await centre('[data-tabane-button="markdown"] button');
       await copying.glide(button);
       await copying.frame(0.6);
       await press();
