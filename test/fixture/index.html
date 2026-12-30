@@ -148,7 +148,6 @@ timeout: 30</pre>
     <button id="add-banner">Slack adds a new upsell banner later</button>
     <button id="toggle-grouping">Toggle grouping setting</button>
     <button id="toggle-noise">Toggle noise setting</button>
-    <button id="rule-activity">Toggle rule: hide Activity tab</button>
     <span id="hidden-count"></span>
     <pre id="log"></pre>
   </div>
@@ -197,7 +196,7 @@ timeout: 30</pre>
   const log = (msg) => { const el = document.getElementById('log'); el.textContent += msg + '\n'; el.scrollTop = el.scrollHeight; };
   document.addEventListener('tabane:copied', (e) => { log('--- ' + e.detail.button + ' written: ' + e.detail.written + ' ---\n' + e.detail.text); });
 
-  const hiddenCount = () => { document.getElementById('hidden-count').textContent = 'hidden by heuristic: ' + document.querySelectorAll('[data-tabane-noise]').length + ' / html classes: ' + document.documentElement.className; };
+  const hiddenCount = () => { document.getElementById('hidden-count').textContent = 'hidden by heuristic: ' + document.querySelectorAll('[data-tabane-noise]').length + ''; };
   setInterval(hiddenCount, 500);
 
   document.getElementById('add-banner').onclick = () => {
@@ -217,11 +216,6 @@ timeout: 30</pre>
   };
   document.getElementById('toggle-grouping').onclick = () => flip('grouping.enabled');
   document.getElementById('toggle-noise').onclick = () => flip('noise.enabled');
-  document.getElementById('rule-activity').onclick = async () => {
-    const s = await chrome.storage.sync.get();
-    s.noise ??= {}; s.noise.rules ??= {}; s.noise.rules['rail-activity'] = !s.noise.rules['rail-activity'];
-    await chrome.storage.sync.set(s); log('rule rail-activity -> ' + s.noise.rules['rail-activity']);
-  };
 </script>
 <script src="/src/sidebar-grouping.js"></script>
 <script src="/src/message-buttons.js"></script>

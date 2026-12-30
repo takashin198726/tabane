@@ -8,10 +8,9 @@ test('defaults are returned when nothing is stored', () => {
 });
 
 test('stored values override defaults, key by key, nested', () => {
-  const merged = mergeSettings({ grouping: { enabled: false }, noise: { rules: { 'rail-activity': true } } });
+  const merged = mergeSettings({ grouping: { enabled: false } });
   assert.equal(merged.grouping.enabled, false);
   assert.equal(merged.grouping.maxDepth, DEFAULTS.grouping.maxDepth);
-  assert.equal(merged.noise.rules['rail-activity'], true);
   assert.equal(merged.noise.enabled, DEFAULTS.noise.enabled);
 });
 

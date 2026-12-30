@@ -1,10 +1,8 @@
-// Content script (isolated world): hides UI noise.
+// Content script (isolated world): hides trial, upsell and hint banners.
 //
-//   - Fixed rules (src/lib/noise.js NOISE_RULES) are applied as classes on <html>, e.g.
-//     `tabane-hide-rail-activity`; src/noise.css does the hiding.
-//   - The heuristic scans banner-like containers and hides those whose wording looks like a
-//     trial, upsell or hint, so promotions Slack adds later are caught too. Hidden elements
-//     get data-tabane-noise="upsell|hint" and are listed with console.info for inspection.
+// Banner-like containers are scanned and those whose wording looks like a trial, upsell or hint
+// (src/lib/noise.js) are hidden, so promotions Slack adds later are caught too. Hidden elements
+// get data-tabane-noise="upsell|hint" and are listed with console.info for inspection.
 (async () => {
   if (window.top !== window) {
     return;
@@ -22,19 +20,16 @@
   const SWEEP_MS = 3000;
 
   const url = (path) => chrome.runtime.getURL(path);
-  const [{ NOISE_RULES, classifyNoise }, { loadSettings, watchSettings }] = await Promise.all([
+  const [{ classifyNoise }, { loadSettings, watchSettings }] = await Promise.all([
     import(url('src/lib/noise.js')),
     import(url('src/lib/settings.js')),
   ]);
 
   let settings = await loadSettings();
 
-  function applyRules() {
+  // The workspace column is shown by src/workspace-switcher.css unless this class is set.
+  function applyColumn() {
     document.documentElement.classList.toggle('tabane-no-workspace-column', settings.workspaceSwitcher.column === false);
-    for (const rule of NOISE_RULES) {
-      const on = settings.noise.enabled && settings.noise.rules[rule.id] === true;
-      document.documentElement.classList.toggle(`tabane-hide-${rule.id}`, on);
-    }
   }
 
   function unhideAll() {
@@ -44,7 +39,7 @@
   }
 
   function scan() {
-    if (!settings.noise.enabled || !settings.noise.heuristic) {
+    if (!settings.noise.enabled) {
       unhideAll();
       return;
     }
@@ -69,14 +64,14 @@
     timer = setTimeout(scan, DEBOUNCE_MS);
   }
 
-  applyRules();
+  applyColumn();
   scan();
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
   setInterval(scan, SWEEP_MS);
 
   watchSettings((next) => {
     settings = next;
-    applyRules();
+    applyColumn();
     unhideAll();
     scan();
   });

@@ -12,8 +12,6 @@
   select { margin-left: 4px; }
   p.note { color: #616061; font-size: 12px; margin: 6px 0 0; }
   p.note[data-off] { color: #1d1c1d; font-weight: 600; }
-  fieldset { border: 0; padding: 0; margin: 0; }
-  fieldset:disabled { opacity: .5; }
 </style>
 </head>
 <body>
@@ -36,12 +34,8 @@
 <p class="note">「ブックマークに追加」と「ブックマーク」は、Slack 自身のメニューとサイドバーの項目を拡張が代わりに押します。すでにブックマーク済みの投稿は外しません。To-do に入っている投稿はブックマークへ移ります（Slack の「保存済みに移動」と同じ）。ブックマークを一度もしていないと、一覧はまだ開けません。</p>
 
 
-<h2>ノイズ除去</h2>
-<label><input type="checkbox" data-path="noise.enabled"> ノイズ除去を使う</label>
-<fieldset id="noise-fieldset">
-  <label class="sub"><input type="checkbox" data-path="noise.heuristic"> トライアル・アップグレード・ヒントのバナーを自動で隠す（新しい訴求にも対応）</label>
-  <div id="noise-rules"></div>
-</fieldset>
+<h2>バナー</h2>
+<label><input type="checkbox" data-path="noise.enabled"> トライアル・アップグレード・ヒントのバナーを隠す（新しい訴求にも対応）</label>
 
 <h2>ワークスペース</h2>
 <label><input type="checkbox" data-path="workspaceSwitcher.column"> 左端にワークスペース列を常時表示する</label>

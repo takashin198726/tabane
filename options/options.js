@@ -1,6 +1,5 @@
 import { MAX_FIXED_EMOJI, formatFixedEmoji, parseFixedEmoji } from '../src/lib/fixed-emoji.js';
 import { MESSAGE_BUTTONS } from '../src/lib/message-buttons.js';
-import { NOISE_RULES } from '../src/lib/noise.js';
 import { loadSettings, saveSettings } from '../src/lib/settings.js';
 
 const getPath = (obj, path) => path.split('.').reduce((o, key) => o?.[key], obj);
@@ -11,11 +10,10 @@ const setPath = (obj, path, value) => {
 };
 
 // One checkbox per entry ({ id, label }) of a registry, stored under `${prefix}.${id}`.
-function renderToggles(containerId, prefix, entries, className = '') {
+function renderToggles(containerId, prefix, entries) {
   const container = document.getElementById(containerId);
   for (const entry of entries) {
     const label = document.createElement('label');
-    label.className = className;
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.dataset.path = `${prefix}.${entry.id}`;
@@ -33,7 +31,6 @@ function fill(settings) {
       el.value = String(value);
     }
   }
-  document.getElementById('noise-fieldset').disabled = !settings.noise.enabled;
   renderFixedEmojiStatus(settings);
 }
 
@@ -83,6 +80,5 @@ async function onChange(event) {
 }
 
 renderToggles('message-buttons', 'messageButtons', MESSAGE_BUTTONS);
-renderToggles('noise-rules', 'noise.rules', NOISE_RULES, 'sub');
 fill(await loadSettings());
 document.addEventListener('change', onChange);
