@@ -5,7 +5,6 @@ import { NOISE_RULES } from './noise.js';
 
 export const DEFAULTS = Object.freeze({
   grouping: Object.freeze({ enabled: true, maxDepth: 3, folding: true }),
-  copyMarkdown: Object.freeze({ enabled: true }),
   messageButtons: Object.freeze(Object.fromEntries(MESSAGE_BUTTONS.map((button) => [button.id, button.enabledByDefault]))),
   // emoji: names as typed in the options page; src/lib/fixed-emoji.js reads them.
   fixedEmoji: Object.freeze({ enabled: false, emoji: '' }),

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>tabane fixture — fake Slack</title>
 <link rel="stylesheet" href="/src/sidebar-grouping.css">
-<link rel="stylesheet" href="/src/copy-markdown.css">
+<link rel="stylesheet" href="/src/message-buttons.css">
 <link rel="stylesheet" href="/src/noise.css">
 <style>
   body { margin: 0; font: 15px/1.4 -apple-system, "Helvetica Neue", sans-serif; display: flex; min-height: 100vh; }
@@ -195,7 +195,7 @@ timeout: 30</pre>
   }
 
   const log = (msg) => { const el = document.getElementById('log'); el.textContent += msg + '\n'; el.scrollTop = el.scrollHeight; };
-  document.addEventListener('tabane:copied', (e) => { log('--- written: ' + e.detail.written + (e.detail.thread ? ' thread count: ' + e.detail.count : '') + ' ---\n--- markdown ---\n' + e.detail.markdown + '\n--- html ---\n' + e.detail.html); });
+  document.addEventListener('tabane:copied', (e) => { log('--- ' + e.detail.button + ' written: ' + e.detail.written + ' ---\n' + e.detail.text); });
 
   const hiddenCount = () => { document.getElementById('hidden-count').textContent = 'hidden by heuristic: ' + document.querySelectorAll('[data-tabane-noise]').length + ' / html classes: ' + document.documentElement.className; };
   setInterval(hiddenCount, 500);
@@ -224,7 +224,7 @@ timeout: 30</pre>
   };
 </script>
 <script src="/src/sidebar-grouping.js"></script>
-<script src="/src/copy-markdown.js"></script>
+<script src="/src/message-buttons.js"></script>
 <script src="/src/noise.js"></script>
 </body>
 </html>

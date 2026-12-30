@@ -136,7 +136,6 @@ async function main() {
   const images = new Map();
   const save = (name, bytes) => images.set(name, bytes);
   const windowSize = [WINDOW.width, WINDOW.height];
-  let copied = null;
 
   await withBrowser({ binary: values.browser, windowSize }, async ({ open }) => {
     const { shot } = await camera(await openStandIn(open));
@@ -166,33 +165,6 @@ async function main() {
       await folding.frame(1.4);
       save('folding.gif', gif(folding.frames));
 
-      // Copy as Markdown: the button the extension adds to the hover toolbar.
-      page.on((message) => {
-        if (message.method === 'Runtime.bindingCalled' && message.params.name === 'readmeCopied') {
-          copied = JSON.parse(message.params.payload);
-        }
-      });
-      await page.send('Runtime.addBinding', { name: 'readmeCopied' });
-      await page.evaluate(`document.addEventListener('tabane:copied', (event) => window.readmeCopied(JSON.stringify({ markdown: event.detail?.markdown, written: event.detail?.written })))`);
-      const pane = await rect('.messages');
-      const first = await rect('[data-qa="message_container"]');
-      const copying = film({ x: pane.x, y: pane.y, width: pane.width, height: first.y - pane.y + first.height + 14 });
-      await point({ x: pane.x + pane.width - 40, y: first.y + first.height + 90 });
-      await copying.frame(0.8);
-      await copying.glide({ x: first.x + first.width / 2, y: first.y + first.height / 2 });
-      await copying.frame(0.5);
-      const button = await centre('[data-tabane-button="markdown"] button');
-      await copying.glide(button);
-      await copying.frame(0.6);
-      await press();
-      await sleep(200);
-      if (copied?.written !== true || !copied.markdown) {
-        throw new Error(`the copy button did not write to the clipboard: ${JSON.stringify(copied)}`);
-      }
-      await copying.glide({ x: button.x + 8, y: button.y + 40 }, 2);
-      await copying.frame(2);
-      save('copy-markdown.gif', gif(copying.frames));
-
       const optionsCamera = await camera(options, { width: 760, height: 900 });
       const height = await options.evaluate('document.documentElement.scrollHeight');
       await options.send('Emulation.setDeviceMetricsOverride', { width: 760, height, deviceScaleFactor: 2, mobile: false });
@@ -203,7 +175,6 @@ async function main() {
     writeFileSync(join(out, name), bytes);
   }
   console.log(`wrote the README images to ${out}`);
-  console.log(`the copy button wrote this Markdown:\n${copied.markdown}`);
 }
 
 main().catch((error) => {

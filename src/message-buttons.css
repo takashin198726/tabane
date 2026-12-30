@@ -1,0 +1,17 @@
+.tabane-message-button svg,
+.tabane-thread-button svg {
+  display: block;
+}
+
+.tabane-thread-item {
+  display: inline-flex;
+  align-items: center;
+}
+
+.tabane-message-button--done {
+  color: #2bac76 !important;
+}
+
+.tabane-message-button--failed {
+  color: #e01e5a !important;
+}

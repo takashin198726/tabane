@@ -61,22 +61,13 @@ ${message('r1', 'Mio', 'https://acme.slack.com/archives/C0DEV/p1700000300000300?
 
 const buttonsIn = (selector) => `Array.from(document.querySelectorAll(${JSON.stringify(`${selector} [data-tabane-button]`)}), (item) => item.dataset.tabaneButton)`;
 const LAST_COPIED = `(() => { const detail = (window.__copied ?? []).at(-1); return detail ? { ...detail } : null; })()`;
-const CODE_BUTTON = `(() => {
-  const button = document.querySelector('.tabane-code-button');
-  if (!button || button.hidden) {
-    return null;
-  }
-  const box = button.getBoundingClientRect();
-  const pre = document.querySelector('#m1 pre').getBoundingClientRect();
-  return { inBody: button.parentElement === document.body, overBlock: box.top >= pre.top && box.bottom <= pre.bottom && box.right <= pre.right && box.left > pre.left + pre.width / 2 };
-})()`;
 
 test('each message button is added and removed by its own setting, and does what it says', { skip, timeout: 90_000 }, async () => {
   await withExtension(REPO, async ({ options, page, pageUrls, click, openSlack, consoleLines }) => {
     await sleep(1500);
     const setting = (id) => `[data-path="messageButtons.${id}"]`;
     const toggles = `Array.from(document.querySelectorAll('[data-path^="messageButtons."]'), (input) => [input.dataset.path.split('.')[1], input.checked])`;
-    assert.deepEqual(await options.evaluate(toggles), [['link', true], ['markdown-link', false], ['open-tab', false], ['thread-link', true], ['code', false], ['bookmark', false], ['reminder', false]]);
+    assert.deepEqual(await options.evaluate(toggles), [['link', true], ['open-tab', false], ['thread-link', true], ['bookmark', false], ['reminder', false]]);
 
     await openSlack();
     await page.evaluate(`document.addEventListener('tabane:copied', (event) => (window.__copied ??= []).push(event.detail))`);
@@ -90,45 +81,22 @@ test('each message button is added and removed by its own setting, and does what
       await sleep(800);
     };
 
-    // By default: Markdown and the link in the toolbar, both thread buttons, no code button.
+    // By default: the link in the toolbar and the thread link.
     await hover('#m1 [data-qa="message_sender_name"]');
-    assert.deepEqual(await page.evaluate(buttonsIn('#m1')), ['markdown', 'link']);
+    assert.deepEqual(await page.evaluate(buttonsIn('#m1')), ['link']);
     assert.equal(await page.evaluate(`document.querySelector('#m1 [data-qa="message-actions"]').lastElementChild.querySelector('[data-qa="more_message_actions"]') !== null`), true);
     await sleep(1600);
-    assert.deepEqual(await page.evaluate(buttonsIn('[data-qa="threads_flexpane"] .p-flexpane_header')), ['thread-markdown', 'thread-link']);
-    await hover('#m1 pre');
-    assert.equal(await page.evaluate(CODE_BUTTON), null);
+    assert.deepEqual(await page.evaluate(buttonsIn('[data-qa="threads_flexpane"] .p-flexpane_header')), ['thread-link']);
 
     await press('#m1', 'link');
-    assert.deepEqual(await page.evaluate(LAST_COPIED), { button: 'link', markdown: ROOT_LINK, written: true });
+    assert.deepEqual(await page.evaluate(LAST_COPIED), { button: 'link', text: ROOT_LINK, written: true });
 
     await press('[data-qa="threads_flexpane"]', 'thread-link');
-    assert.deepEqual(await page.evaluate(LAST_COPIED), { button: 'thread-link', markdown: ROOT_LINK, written: true });
+    assert.deepEqual(await page.evaluate(LAST_COPIED), { button: 'thread-link', text: ROOT_LINK, written: true });
 
-    // Switched on one by one in the options page, they appear without another hover.
-    await toggle('markdown-link');
-    assert.deepEqual(await page.evaluate(buttonsIn('#m1')), ['markdown', 'link', 'markdown-link']);
+    // Switched on in the options page, a button appears without another hover.
     await toggle('open-tab');
-    await toggle('code');
-    assert.deepEqual(await page.evaluate(buttonsIn('#m1')), ['markdown', 'link', 'markdown-link', 'open-tab']);
-
-    await press('#m1', 'markdown-link');
-    const linked = await page.evaluate(LAST_COPIED);
-    assert.equal(linked.button, 'markdown-link');
-    assert.match(linked.markdown, /^\[Haru \\\[ops\\\] · \d{4}-\d\d-\d\d \d\d:\d\d · #dev\]\(https:\/\/acme\.slack\.com\/archives\/C0DEV\/p1700000000000100\)$/);
-    assert.match(linked.html, /^<a href="https:\/\/acme\.slack\.com\/archives\/C0DEV\/p1700000000000100">Haru \[ops\] · [\d\- :]+ · #dev<\/a>$/);
-    assert.equal(linked.written, true);
-
-    // The code button lies over the block without being added to the message.
-    await hover('#m1 pre');
-    assert.deepEqual(await page.evaluate(CODE_BUTTON), { inBody: true, overBlock: true });
-    assert.equal(await page.evaluate(`document.querySelector('#m1 pre').childElementCount`), 0);
-    await click('.tabane-code-button');
-    assert.deepEqual(await page.evaluate(LAST_COPIED), { button: 'code', markdown: 'retry: 3\ntimeout: 30', written: true });
-    await press('#m1', 'markdown');
-    assert.equal((await page.evaluate(LAST_COPIED)).markdown, 'deploy config\n\n```\nretry: 3\ntimeout: 30\n```');
-    await hover('#m2 .p-rich_text_block');
-    assert.equal(await page.evaluate(CODE_BUTTON), null);
+    assert.deepEqual(await page.evaluate(buttonsIn('#m1')), ['link', 'open-tab']);
 
     // A new tab opens for a Slack permalink the user clicked, and for nothing else.
     const before = await pageUrls();
@@ -146,31 +114,23 @@ test('each message button is added and removed by its own setting, and does what
     // A message without an https link copies nothing; one off Slack still copies its link.
     const copies = await page.evaluate('window.__copied.length');
     await press('#m3', 'link');
-    await press('#m3', 'markdown-link');
     assert.equal(await page.evaluate('window.__copied.length'), copies);
-    assert.equal(await page.evaluate(`document.querySelector('#m3 [data-tabane-button="markdown-link"] button').classList.contains('tabane-copy-button--failed')`), true);
+    assert.equal(await page.evaluate(`document.querySelector('#m3 [data-tabane-button="link"] button').classList.contains('tabane-message-button--failed')`), true);
     await press('#m2', 'link');
-    assert.equal((await page.evaluate(LAST_COPIED)).markdown, 'https://demo.invalid/archives/C0DEV/p1700000100000200');
+    assert.equal((await page.evaluate(LAST_COPIED)).text, 'https://demo.invalid/archives/C0DEV/p1700000100000200');
     assert.equal(await page.evaluate('window.__pwn ?? null'), null);
 
-    // Switched off, each goes away on its own; the code button at once, even while shown.
-    await hover('#m1 pre');
-    assert.notEqual(await page.evaluate(CODE_BUTTON), null);
-    await toggle('code');
-    assert.equal(await page.evaluate(CODE_BUTTON), null);
+    // Switched off, each goes away on its own.
     await toggle('link');
     await toggle('thread-link');
-    await options.evaluate(`document.querySelector('[data-path="copyMarkdown.enabled"]').click()`);
-    await sleep(2400);
-    assert.deepEqual(await page.evaluate(buttonsIn('#m1')), ['markdown-link', 'open-tab']);
+    await sleep(1600);
+    assert.deepEqual(await page.evaluate(buttonsIn('#m1')), ['open-tab']);
     assert.deepEqual(await page.evaluate(buttonsIn('[data-qa="threads_flexpane"] .p-flexpane_header')), []);
-    assert.deepEqual(await page.evaluate(buttonsIn('#r1')), ['markdown-link', 'open-tab']);
+    assert.deepEqual(await page.evaluate(buttonsIn('#r1')), ['open-tab']);
 
     // Switched back on, a button returns to its place in the row.
     await toggle('link');
-    assert.deepEqual(await page.evaluate(buttonsIn('#m1')), ['link', 'markdown-link', 'open-tab']);
-    await hover('#m1 pre');
-    assert.equal(await page.evaluate(CODE_BUTTON), null);
+    assert.deepEqual(await page.evaluate(buttonsIn('#m1')), ['link', 'open-tab']);
 
     // A thread header that has lost the buttons ours sit next to still loses ours.
     await toggle('thread-link');

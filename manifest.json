@@ -3,7 +3,7 @@
   "name": "tabane",
   "version": "0.1.0",
   "minimum_chrome_version": "111",
-  "description": "Slack in the browser, tidied: sidebar channels as a prefix tree, copy messages as Markdown, hide upsell banners, keep the workspace switcher column, open links in the browser.",
+  "description": "Slack in the browser, tidied: sidebar channels as a prefix tree, copy message links, hide upsell banners, keep the workspace switcher column, open links in the browser.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -28,10 +28,10 @@
         "https://app.slack.com/*"
       ],
       "js": [
-        "src/copy-markdown.js"
+        "src/message-buttons.js"
       ],
       "css": [
-        "src/copy-markdown.css"
+        "src/message-buttons.css"
       ],
       "run_at": "document_idle"
     },
@@ -124,8 +124,7 @@
     }
   ],
   "permissions": [
-    "storage",
-    "clipboardWrite"
+    "storage"
   ],
   "options_ui": {
     "page": "options/options.html",

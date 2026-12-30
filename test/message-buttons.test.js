@@ -19,7 +19,7 @@ const NOT_PERMALINKS = [
 ];
 
 test('the registry lists the buttons that can be switched on, each with a label and a default', () => {
-  assert.deepEqual(MESSAGE_BUTTONS.map((button) => button.id), ['link', 'markdown-link', 'open-tab', 'thread-link', 'code', 'bookmark', 'reminder']);
+  assert.deepEqual(MESSAGE_BUTTONS.map((button) => button.id), ['link', 'open-tab', 'thread-link', 'bookmark', 'reminder']);
   for (const button of MESSAGE_BUTTONS) {
     assert.equal(typeof button.label, 'string');
     assert.ok(button.label.length > 0);

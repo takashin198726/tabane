@@ -137,7 +137,7 @@ test('the fixed emoji row and the bookmark button sit together, do not mix their
     };
 
     // Everything on: the hover buttons that add to the toolbar's group, and the row under it.
-    for (const path of ['messageButtons.markdown-link', 'messageButtons.open-tab', 'messageButtons.bookmark', 'fixedEmoji.enabled']) {
+    for (const path of ['messageButtons.open-tab', 'messageButtons.bookmark', 'messageButtons.reminder', 'fixedEmoji.enabled']) {
       await toggle(path);
     }
     await options.evaluate(`(() => { const el = document.querySelector('#fixed-emoji-input'); el.value = ':tada: :+1: :sob:'; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
@@ -165,7 +165,7 @@ test('the fixed emoji row and the bookmark button sit together, do not mix their
       await hover('m1');
       const l = await layout();
       // Each script adds its button when it gets to the toolbar, so the order between them varies.
-      assert.deepEqual([...l.tabane].sort(), ['bookmark', 'link', 'markdown', 'markdown-link', 'open-tab'], `${label}: the message buttons, once each`);
+      assert.deepEqual([...l.tabane].sort(), ['bookmark', 'link', 'open-tab', 'reminder'], `${label}: the message buttons, once each`);
       assert.equal(l.rows, 1, `${label}: one row`);
       assert.deepEqual(l.rowNames, ['tada', '+1', 'sob'], `${label}: the row's emoji`);
       const all = [...l.toolbarButtons, ...l.rowButtons];
