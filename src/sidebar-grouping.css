@@ -14,20 +14,74 @@
   visibility: hidden;
 }
 
+/* Rules are drawn with boxes, not characters, so every column is the same width in any font and
+   weight. A rule's lines are positioned against the sidebar row itself (an absolutely
+   positioned 28px item), so a line that runs the whole height meets the line of the next row.
+   Left offsets use the static position (left: auto) plus a margin. */
 .tabane-glyph {
+  position: static;
   display: inline-block;
-  margin: 0 0.15em 0 0.1em;
-  font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
-  line-height: 1;
-  white-space: pre;
-  transform: scaleY(1.45);
-  transform-origin: center;
+  width: 1.2em;
+  height: 1.2em;
+  margin: 0;
+  padding: 0;
+  vertical-align: middle;
+  text-align: left; /* centring would move the static position the lines are placed from */
+  line-height: 1.2em;
+  font-size: inherit;
+  /* One neutral colour that reads on dark and light themes; it does not follow unread or muted. */
+  color: rgb(150 150 150 / 0.85);
+}
+
+.tabane-rule-stem,
+.tabane-rule-branch {
+  position: absolute;
+  left: auto;
+  background: currentColor;
+  pointer-events: none;
+}
+
+.tabane-rule-stem {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: 0.55em;
+}
+
+.tabane-rule-branch {
+  top: 50%;
+  height: 1px;
+  margin-top: -0.5px;
+  margin-left: 0.55em;
+  width: 0.6em;
+}
+
+.tabane-glyph[data-rule="blank"] > i,
+.tabane-glyph[data-rule="pass"] > .tabane-rule-branch {
+  display: none;
+}
+
+.tabane-glyph[data-rule="first"] > .tabane-rule-stem {
+  top: 50%;
+}
+
+.tabane-glyph[data-rule="last"] > .tabane-rule-stem {
+  bottom: 50%;
+}
+
+.tabane-glyph[data-rule="first"] > .tabane-rule-branch {
+  margin-left: 0;
+  width: 1.2em;
+}
+
+/* The folded marker is text, centred in the same cell. */
+.tabane-glyph:not([data-rule]) {
+  text-align: center;
 }
 
 /* Folding: the glyph of a group's first row toggles the group. */
 .tabane-glyph--fold {
   cursor: pointer;
-  padding: 0 0.15em;
   border-radius: 3px;
 }
 

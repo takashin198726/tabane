@@ -47,7 +47,7 @@
   const POLL_MS = 1500;
 
   const url = (path) => chrome.runtime.getURL(path);
-  const [{ groupChannels }, { loadSettings, watchSettings }] = await Promise.all([
+  const [{ groupChannels, GLYPH }, { loadSettings, watchSettings }] = await Promise.all([
     import(url('src/lib/grouping.js')),
     import(url('src/lib/settings.js')),
   ]);
@@ -111,6 +111,28 @@
     return el;
   }
 
+  // A rule is drawn with CSS, not typed as a box-drawing character: the characters come out at
+  // a different width and height in each font and weight Slack happens to use. Each column is
+  // one fixed-width cell holding a vertical stem and/or a horizontal branch (see the CSS).
+  const RULE_KIND = new Map([[GLYPH.first, 'first'], [GLYPH.middle, 'middle'], [GLYPH.last, 'last'], [GLYPH.pass, 'pass'], [GLYPH.blank, 'blank']]);
+
+  function ruleGlyph(char) {
+    const kind = RULE_KIND.get(char);
+    if (!kind) {
+      return span(CLASS.glyph, char); // the folded marker is a real character
+    }
+    const glyph = document.createElement('span');
+    glyph.className = CLASS.glyph;
+    glyph.dataset.rule = kind;
+    glyph.setAttribute('aria-hidden', 'true');
+    for (const part of ['stem', 'branch']) {
+      const line = document.createElement('i');
+      line.className = `tabane-rule-${part}`;
+      glyph.append(line);
+    }
+    return glyph;
+  }
+
   function render(nameEl, row) {
     const signature = JSON.stringify(row);
     if (nameEl.dataset.tabaneSig === signature && hasOwnMarkup(nameEl)) {
@@ -120,7 +142,7 @@
     const rowEl = document.createElement('span');
     rowEl.className = row.foldedUnread ? `${CLASS.row} ${CLASS.rowUnread}` : CLASS.row;
     for (const column of row.columns) {
-      const glyph = span(CLASS.glyph, column.glyph);
+      const glyph = ruleGlyph(column.glyph);
       if (column.showLabel && settings.grouping.folding) {
         glyph.classList.add(CLASS.foldGlyph);
         glyph.setAttribute(KEY_ATTR, column.key);
