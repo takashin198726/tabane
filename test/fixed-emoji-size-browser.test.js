@@ -27,7 +27,7 @@ const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
 const FACES = ['👍', '🎉', '👀', '✅', '🙌', '🔥', '❤️', '🚀', '💯', 'ab'];
 
 const PAGE = `<!doctype html><html lang="ja-JP"><head><meta charset="utf-8"><title>stand-in</title><style>
-body { margin: 0; padding: 40px; font: 15px/1.4 sans-serif; }
+body { margin: 0; padding: 40px; background: #fff; font: 15px/1.4 sans-serif; }
 .c-button-unstyled { background: none; border: 0; margin: 0; cursor: pointer; }
 /* Slack's own look for toolbar buttons; more specific than a single class, like Slack's. */
 .c-message_actions__container .c-message_actions__button { display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px; border-radius: 8px; font-size: 18px; line-height: 18px; }
@@ -39,7 +39,7 @@ ${CSS}
 </style></head><body>
 <div class="c-message_actions__container">
   <div class="c-message_actions__group" id="native"><button class="${BUTTON}" id="slack"><img class="c-emoji c-emoji__small" src="${PIXEL}"></button></div>
-  <div class="tabane-fixed-emoji" id="row"><div class="c-message_actions__group">${FACES.map((f) => `<button class="${BUTTON} tabane-fixed-emoji-button${f === 'ab' ? ' tabane-fixed-emoji-button--text' : ''}">${f}</button>`).join('')}</div></div>
+  <div class="tabane-fixed-emoji" id="row"><div class="c-message_actions__group">${FACES.map((f) => `<button class="${BUTTON} tabane-fixed-emoji-button${f === 'ab' ? ' tabane-fixed-emoji-button--text' : ''}">${f === 'ab' ? f : `<span class="tabane-fixed-emoji-button-glyph">${f}</span>`}</button>`).join('')}</div></div>
 </div></body></html>`;
 
 const MEASURE = `(() => {
@@ -55,6 +55,28 @@ const MEASURE = `(() => {
     rowBox: row.getBoundingClientRect().toJSON(),
     tops: Array.from(new Set(Array.from(row.querySelectorAll('button'), (b) => Math.round(b.getBoundingClientRect().top)))),
   };
+})()`;
+
+// The width and height of the painted (non-white) pixels inside each of our buttons.
+const INK = (png, scale) => `(async () => {
+  const bytes = Uint8Array.from(atob(${JSON.stringify(png)}), (c) => c.charCodeAt(0));
+  const bmp = await createImageBitmap(new Blob([bytes]));
+  const canvas = document.createElement('canvas');
+  canvas.width = bmp.width;
+  canvas.height = bmp.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(bmp, 0, 0);
+  return Array.from(document.querySelectorAll('#row button'), (button) => {
+    const box = button.getBoundingClientRect();
+    const x0 = Math.round(box.left * ${scale}), y0 = Math.round(box.top * ${scale}), w = Math.round(box.width * ${scale}), h = Math.round(box.height * ${scale});
+    const d = ctx.getImageData(x0, y0, w, h).data;
+    let left = w, top = h, right = -1, bottom = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (d[i] < 200 || d[i + 1] < 200 || d[i + 2] < 200) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); }
+    }
+    return right < 0 ? [0, 0] : [(right - left + 1) / ${scale}, (bottom - top + 1) / ${scale}];
+  });
 })()`;
 
 test('the fixed emoji buttons are the size of Slack\'s own reaction buttons, and ten fit on one line', { skip, timeout: 60_000 }, async () => {
@@ -75,6 +97,20 @@ test('the fixed emoji buttons are the size of Slack\'s own reaction buttons, and
       }
     });
     assert.equal(m.buttons.length, 10);
+
+    // The drawn emoji, not the box: the ink of the glyph, measured in a screenshot, is the size
+    // of Slack's 16x16 emoji image (16px) on a 1x and a 2x screen. Apple Color Emoji asked for
+    // 16px comes out 20px wide on a 1x screen, which is what a font-size check cannot see.
+    for (const scale of [1, 2]) {
+      await page.send('Emulation.setDeviceMetricsOverride', { width: 800, height: 400, deviceScaleFactor: scale, mobile: false });
+      await sleep(400);
+      const { result: { data } } = await page.send('Page.captureScreenshot', { format: 'png' });
+      const ink = await page.evaluate(INK(data, scale));
+      const [w, h] = ink[FACES.indexOf('🎉')];
+      assert.ok(Math.abs(w - 16) <= 1 && Math.abs(h - 16) <= 1, `at ${scale}x 🎉 is drawn ${w}x${h}px, Slack's emoji image is 16x16`);
+      const [eyes] = ink[FACES.indexOf('👀')];
+      assert.ok(Math.abs(eyes - 16) <= 1, `at ${scale}x 👀 is ${eyes}px wide, expected 16`);
+    }
     assert.equal(m.tops.length, 1, 'ten buttons are on one line');
     assert.ok(m.rowBox.width <= 336, `the row is ${m.rowBox.width}px, within its 336px limit`);
     assert.ok(m.rowBox.height <= 4 + 32 + 0.5, `the row is ${m.rowBox.height}px high: the 4px gap and one line`);

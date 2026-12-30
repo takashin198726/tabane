@@ -37,6 +37,30 @@
   line-height: 16px !important;
 }
 
+/* The glyph is drawn at 64px and scaled down. Asked for 16px, Apple Color Emoji comes out 20px
+   wide on a 1x screen (the font snaps to a bigger bitmap size), against the 16px of Slack's
+   emoji images, and 16px on a 2x screen. Drawn large and scaled, the ink is 15-16px on a 1x
+   screen (scale .22) and 16px on a 2x screen (scale .25); the scale that gives 16 differs
+   because the bitmap is snapped to the device pixels. The negative margin makes the layout box
+   16x16 while the scaled box stays centred on it. */
+.tabane-fixed-emoji .tabane-fixed-emoji-button-glyph {
+  display: block;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  margin: -24px;
+  font-size: 64px;
+  line-height: 64px;
+  text-align: center;
+  transform: scale(0.25);
+}
+
+@media (max-resolution: 1.49dppx) {
+  .tabane-fixed-emoji .tabane-fixed-emoji-button-glyph {
+    transform: scale(0.22);
+  }
+}
+
 .tabane-fixed-emoji .tabane-fixed-emoji-button--text {
   font-size: 11px !important;
   letter-spacing: -0.02em;

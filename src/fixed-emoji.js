@@ -195,8 +195,15 @@
       button.title = button.dataset.label;
       button.setAttribute('aria-label', button.dataset.label);
       const face = emojiFace(name);
-      button.textContent = face.glyph ?? face.text;
-      if (!face.glyph) {
+      if (face.glyph) {
+        // Drawn large and scaled down (see the CSS): at small sizes Apple Color Emoji is
+        // drawn up to 25% larger than its font-size.
+        const glyph = document.createElement('span');
+        glyph.className = `${CLASS.button}-glyph`;
+        glyph.textContent = face.glyph;
+        button.replaceChildren(glyph);
+      } else {
+        button.textContent = face.text;
         button.classList.add(`${CLASS.button}--text`);
       }
       button.addEventListener('click', (event) => onPress(event, box, name, button));
