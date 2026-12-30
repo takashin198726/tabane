@@ -1,7 +1,7 @@
 # 社内に配るときの進め方
 
 - 日付: 2026-12-04
-- 状態: 提案。決定の正本は [ADR-0006](decisions/0006-company-rollout-keeps-the-token-in-one-job.md) で、この文書はその読み物版
+- 状態: 0010 で廃止（[ADR-0010](decisions/0010-fewer-features-each-with-a-switch.md)）。対応表を使う機能を消したので、この進め方は実行しない。以下は当時の記録で、挙げている道具はもう無い
 
 ## 結論
 
