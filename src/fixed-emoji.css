@@ -17,13 +17,28 @@
   justify-content: flex-end;
 }
 
-.tabane-fixed-emoji-button {
-  font-size: 16px;
-  line-height: 1;
+/* The box of Slack's own one-click reaction buttons: 32x32, padding 4px 8px, radius 8px, the
+   emoji at 16px (Slack draws it as a 16x16 image; we draw the glyph as text at the same size).
+   Slack's rule for these buttons has a higher specificity and sets font-size 18px, which made
+   our buttons 37px wide; so the box is pinned here with !important rather than left to the
+   cascade. Ten of them are 320px. */
+.tabane-fixed-emoji .tabane-fixed-emoji-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box !important;
+  flex: none;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 4px 8px !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+  font-size: 16px !important;
+  line-height: 16px !important;
 }
 
-.tabane-fixed-emoji-button--text {
-  font-size: 11px;
+.tabane-fixed-emoji .tabane-fixed-emoji-button--text {
+  font-size: 11px !important;
   letter-spacing: -0.02em;
 }
 
