@@ -24,6 +24,7 @@
   box-sizing: border-box;
   width: 100%;
   margin: 0; /* Slack's group rule gives the toolbar an 8px left margin */
+  padding-top: 0; /* with the toolbar's bottom padding gone too, the lines are 32px apart, as the buttons across are */
   border-radius: 0 0 12px 12px;
   box-shadow:
     1px 0 0 0 var(--tabane-ring, transparent),
@@ -37,6 +38,7 @@
 .c-message_actions__container:has(> .tabane-fixed-emoji[data-look]) > [data-qa="message-actions"] {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
+  padding-bottom: 0;
   box-shadow:
     1px 0 0 0 var(--tabane-ring),
     -1px 0 0 0 var(--tabane-ring),

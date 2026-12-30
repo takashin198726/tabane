@@ -190,6 +190,11 @@ test('the fixed emoji row is the second line of the toolbar: same left edge, sam
         near(l.row.top, l.bar.bottom, `${label}: no gap between the toolbar and the row`);
         near(l.group.top, l.bar.bottom, `${label}: the row's box starts where the toolbar ends`);
         assert.equal(new Set(l.emoji.map((b) => Math.round(b.top))).size, 1, `${label}: ten emoji on one line`);
+        // The same pitch down as across: the second line's buttons are one button-width (32px)
+        // below the first line's, as the next button along is.
+        const across = l.emoji[1].left - l.emoji[0].left;
+        near(across, 32, `${label}: emoji are 32px apart across`);
+        near(l.firstEmoji.top - l.firstNative.top, across, `${label}: the row's emoji are as far below the toolbar's buttons as the next one along is (measured ${(l.firstEmoji.top - l.firstNative.top).toFixed(1)}px down, ${across}px across)`);
         assert.ok(l.emoji.at(-1).right <= l.bar.right, `${label}: the last emoji is inside the toolbar's width`);
 
         // The painted joint: the page's colour must not show between the two, and the ring on the
@@ -197,8 +202,8 @@ test('the fixed emoji row is the second line of the toolbar: same left edge, sam
         const joint = l.bar.bottom;
         const mid = l.bar.left + l.bar.width / 2 + 3; // between two buttons' columns, on plain background
         const fill = (await page.evaluate(PIXELS(data, scale, [[mid, l.bar.top + 3]])))[0];
-        const across = await page.evaluate(PIXELS(data, scale, [-3, -2, -1, 0, 1, 2].map((dy) => [mid, joint + dy])));
-        across.forEach((px, i) => close(px, fill, `${label}: the colour ${i - 3}px from the joint is the toolbar's, not a line or the page`));
+        const around = await page.evaluate(PIXELS(data, scale, [-3, -2, -1, 0, 1, 2].map((dy) => [mid, joint + dy])));
+        around.forEach((px, i) => close(px, fill, `${label}: the colour ${i - 3}px from the joint is the toolbar's, not a line or the page`));
         for (const edge of [l.bar.left - 1, l.bar.right]) {
           const ring = await page.evaluate(PIXELS(data, scale, [-4, -2, 0, 1, 3, 5].map((dy) => [edge + 0.4, joint + dy])));
           ring.forEach((px) => close(px, ring[0], `${label}: the ring at x=${edge} is unbroken across the joint (a break shows the page colour, 28 away)`, 6));
@@ -217,6 +222,9 @@ test('the fixed emoji row is the second line of the toolbar: same left edge, sam
     near(narrow.row.width, narrow.bar.width, 'narrow: the row is as wide as the toolbar');
     assert.ok(narrow.emoji.every((b) => b.right <= narrow.bar.right + 0.01 && b.left >= narrow.bar.left - 0.01), 'narrow: every emoji is inside the toolbar\'s width');
     assert.ok(new Set(narrow.emoji.map((b) => Math.round(b.top))).size > 1, 'narrow: ten emoji wrap onto more than one line');
+    const lines = [...new Set(narrow.emoji.map((b) => Math.round(b.top * 100) / 100))].sort((a, b) => a - b);
+    lines.slice(1).forEach((top, i) => near(top - lines[i], 32, `narrow: line ${i + 2} of the row is 32px below line ${i + 1}`));
+    near(narrow.firstEmoji.top - narrow.firstNative.top, 32, 'narrow: the row starts 32px below the toolbar\'s buttons');
     near(narrow.firstEmoji.left, narrow.firstNative.left, 'narrow: the first emoji is at the toolbar\'s first button\'s x', 0);
 
     // Off again: Slack's toolbar is exactly as it was before the feature was ever on.
