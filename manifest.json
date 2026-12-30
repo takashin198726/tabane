@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "tabane",
-  "version": "0.1.0",
+  "version": "0.5.0",
   "minimum_chrome_version": "111",
   "description": "Slack in the browser, tidied: sidebar channels as a prefix tree, copy message links, hide trial and upsell banners, keep the workspace switcher column, open links in the browser.",
   "icons": {
