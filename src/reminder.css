@@ -1,0 +1,24 @@
+/* src/reminder.js: the hover button and its failure toast. */
+.tabane-reminder-button svg {
+  display: block;
+}
+
+.tabane-reminder-button--failed {
+  color: #e01e5a !important;
+}
+
+.tabane-reminder-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 10000;
+  max-width: min(560px, 90vw);
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #a51a4a;
+  color: #fff;
+  font: 13px/1.5 -apple-system, "Helvetica Neue", "Hiragino Sans", sans-serif;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}

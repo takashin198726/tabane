@@ -11,7 +11,8 @@ export const NOISE_RULES = Object.freeze([
   { id: 'rail-later', label: 'レールの「後で」タブ', selector: '[data-qa="tab_rail_later_button"]', enabledByDefault: false },
   { id: 'rail-agents', label: 'レールの「エージェントとツール」タブ', selector: '.p-tab_rail__button:has(.p-tab_rail__button__label--agents-tools)', enabledByDefault: false },
   { id: 'shortcut-hints', label: 'レールと切替列のショートカット番号', selector: '.p-tab_rail__shortcut_hint, .p-team_sidebar__shortcut_hint', enabledByDefault: false },
-  { id: 'action-later', label: 'ホバーツールバーの「後で保存」', selector: '[data-qa="message-actions"] .c-message_actions__overflow_item:has([data-qa="later"])', enabledByDefault: false },
+  { id: 'action-later', label: 'ホバーツールバーの「後で保存」（To-do とブックマークに分かれる前の Slack）', selector: '[data-qa="message-actions"] .c-message_actions__overflow_item:has([data-qa="later"])', enabledByDefault: false },
+  { id: 'action-todo', label: 'ホバーツールバーの「To-do に追加」', selector: '[data-qa="message-actions"] .c-message_actions__overflow_item:has([data-qa="add_to_later_todos"])', enabledByDefault: false },
   { id: 'action-forward', label: 'ホバーツールバーの「転送」', selector: '[data-qa="message-actions"] .c-message_actions__overflow_item:has([data-qa="share_message"])', enabledByDefault: false },
   { id: 'unread-banner', label: '「○件の新着メッセージ」バナー', selector: '.p-message_pane__unread_banner', enabledByDefault: false },
 ]);

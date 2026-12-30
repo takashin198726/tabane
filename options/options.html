@@ -11,6 +11,7 @@
   label.sub { padding-left: 24px; }
   select { margin-left: 4px; }
   p.note { color: #616061; font-size: 12px; margin: 6px 0 0; }
+  p.note[data-off] { color: #1d1c1d; font-weight: 600; }
   fieldset { border: 0; padding: 0; margin: 0; }
   fieldset:disabled { opacity: .5; }
   #rosters { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; }
@@ -37,6 +38,9 @@
 <div id="message-buttons"></div>
 <p class="note">ボタンは 1 つずつ ON / OFF できます。「リンクをコピー」はメッセージの URL、「Markdown リンクでコピー」は <code>[投稿者 · 時刻 · チャンネル](URL)</code>、「スレッドのリンクをコピー」はスレッドの最初のメッセージの URL をコピーします。</p>
 
+<label><input type="checkbox" data-path="bookmarks.rail"> 左のレールに「ブックマーク」を追加する（Slack のホームの「保存済み」を開く）</label>
+<p class="note">「ブックマークに追加」と「ブックマーク」は、Slack 自身のメニューとサイドバーの項目を拡張が代わりに押します。すでにブックマーク済みの投稿は外しません。To-do に入っている投稿はブックマークへ移ります（Slack の「保存済みに移動」と同じ）。ブックマークを一度もしていないと、一覧はまだ開けません。</p>
+
 <label><input type="checkbox" data-path="mentionGroups.enabled"> 入力欄のメンションをクリックして、所属するユーザーグループや名簿に差し替える</label>
 <p class="note">所属の対応表は <code>tools/fetch-usergroups.mjs</code> が作ります。拡張はトークンを持たず、Slack API も呼びません。</p>
 <p class="note" id="mention-groups-status" role="status"></p>
@@ -53,6 +57,14 @@
 <h2>ワークスペース</h2>
 <label><input type="checkbox" data-path="workspaceSwitcher.column"> 左端にワークスペース列を常時表示する</label>
 <p class="note">OFF にすると列の分だけ本文とスレッド枠が広がります。ワークスペースはこれまで通り左上のアイコンから切り替えられます。</p>
+
+<h2>固定絵文字</h2>
+<label><input type="checkbox" data-path="fixedEmoji.enabled"> ホバーツールバーの下に、決めた絵文字を 1 段で並べる</label>
+<label class="sub">絵文字（最大 10 個・並べたい順）
+  <input type="text" id="fixed-emoji-input" data-path="fixedEmoji.emoji" size="48" placeholder=":+1: :tada: :pray:" autocomplete="off" spellcheck="false">
+</label>
+<p class="note" id="fixed-emoji-status" role="status"></p>
+<p class="note">Slack の名前（<code>:tada:</code>）で書きます。よく使う絵文字はそのまま貼っても読み替えます（👍 → <code>:+1:</code>）。カスタム絵文字も名前で書けます。押すと、拡張が Slack の絵文字ピッカーを操作してそのリアクションを付けます（トークンは使いません）。付けられなかったときは何も付けず、ボタンが赤くなります。すでに付けているリアクションを押すと、Slack の仕様どおり外れます。</p>
 
 <h2>常時 ON</h2>
 <p class="note">「ブラウザで開く」と、ワークスペース列に全ワークスペースを載せるための ChromeOS 偽装は設定に関係なく動きます。切りたい場合は拡張ごと無効にしてください。</p>

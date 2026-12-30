@@ -1,0 +1,134 @@
+/* The fixed emoji row: a second line of Slack's hover toolbar, not a second toolbar. It is as wide
+   as the toolbar and starts at its left edge, so its first emoji is under the toolbar's first
+   button; it touches the toolbar with no gap, and the two share one outline: the toolbar loses its
+   bottom corners and bottom edge while a row is under it, and the row has no top edge. Ten buttons
+   fill the toolbar's width exactly (4 + 10 x 32 + 4 = 328px); in a narrower toolbar, such as the
+   thread pane's, the buttons wrap onto another line inside the same outline, so the row never runs
+   out past the pane's edge.
+   The row sits in the toolbar's box, so it is shown and hidden with the toolbar, and the pointer
+   never leaves the box moving down into it. fixed-emoji.js sets --tabane-bar-left and
+   --tabane-bar-width from the toolbar and --tabane-ring and --tabane-soft from its box-shadow, so
+   the colours are Slack's own, in the light and the dark theme. */
+.tabane-fixed-emoji {
+  position: absolute;
+  top: 100%;
+  left: var(--tabane-bar-left, 0);
+  width: var(--tabane-bar-width, max-content);
+  box-sizing: border-box;
+}
+
+.tabane-fixed-emoji > .c-message_actions__group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0; /* Slack's group rule gives the toolbar an 8px left margin */
+  padding-top: 0; /* with the toolbar's bottom padding gone too, the lines are 32px apart, as the buttons across are */
+  border-radius: 0 0 12px 12px;
+  box-shadow:
+    1px 0 0 0 var(--tabane-ring, transparent),
+    -1px 0 0 0 var(--tabane-ring, transparent),
+    0 1px 0 0 var(--tabane-ring, transparent),
+    0 1px 2px 0 var(--tabane-soft, transparent);
+}
+
+/* Only while a row is under it, and only with the colours read from Slack, the toolbar is open at
+   the bottom. With the feature off there is no row and Slack's toolbar is untouched. */
+.c-message_actions__container:has(> .tabane-fixed-emoji[data-look]) > [data-qa="message-actions"] {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  padding-bottom: 0;
+  box-shadow:
+    1px 0 0 0 var(--tabane-ring),
+    -1px 0 0 0 var(--tabane-ring),
+    0 -1px 0 0 var(--tabane-ring);
+}
+
+/* The box of Slack's own one-click reaction buttons: 32x32, padding 4px 8px, radius 8px, the
+   emoji at 16px (Slack draws it as a 16x16 image; we draw the glyph as text at the same size).
+   Slack's rule for these buttons has a higher specificity and sets font-size 18px, which made
+   our buttons 37px wide; so the box is pinned here with !important rather than left to the
+   cascade. Ten of them are 320px. */
+.tabane-fixed-emoji .tabane-fixed-emoji-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box !important;
+  flex: none;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 4px 8px !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+  font-size: 16px !important;
+  line-height: 16px !important;
+}
+
+/* The glyph's size is chosen per screen density, so that the emoji is drawn 16px across like
+   Slack's 16x16 emoji images. Asked for 16px, Apple Color Emoji comes out 20px across on a 1x
+   screen, 17.6px at 1.25x and 18px at 1.2x: the font snaps to a larger bitmap size and only
+   reaches 16px at 1.5x and above. Below that the font-size that gives 16px was measured per
+   density (sizes in the table below; the ink is within 1px of 16 for every density between 1x
+   and 3x). An earlier version drew the glyph at 64px and scaled it down by transform; that
+   put the ink off-centre and against the edge of the 16px content box, and a user's screen
+   showed it cut off at the right. A plain font-size has no scaled box to overflow or clip.
+   density   1.0   1.2   1.3   1.4   1.5   1.6+
+   font-size 13    12.8  13.5  15    15.5  16
+   The bitmap is not centred in its advance (about 1.25em), so `left` moves the ink to the middle
+   of the 16px box. */
+.tabane-fixed-emoji .tabane-fixed-emoji-button-glyph {
+  display: block;
+  flex: none;
+  width: 48px; /* the glyph is 16-20px wide: text wider than its box starts at the box's left edge */
+  margin: 0 -16px; /* instead of being centred, so the box is wider and takes the 16px back */
+  position: relative;
+  left: 1.2px; /* the bitmap sits about 1.2px left of centre in its advance at 1.6x and above */
+  font-size: 16px;
+  line-height: 16px;
+  text-align: center;
+}
+
+@media (max-resolution: 1.149dppx) {
+  .tabane-fixed-emoji .tabane-fixed-emoji-button-glyph { font-size: 13px; left: 0; }
+}
+
+@media (min-resolution: 1.15dppx) and (max-resolution: 1.279dppx) {
+  .tabane-fixed-emoji .tabane-fixed-emoji-button-glyph { font-size: 12.8px; left: 0; }
+}
+
+@media (min-resolution: 1.28dppx) and (max-resolution: 1.349dppx) {
+  .tabane-fixed-emoji .tabane-fixed-emoji-button-glyph { font-size: 13.5px; left: 0; }
+}
+
+@media (min-resolution: 1.35dppx) and (max-resolution: 1.449dppx) {
+  .tabane-fixed-emoji .tabane-fixed-emoji-button-glyph { font-size: 15px; left: 0.6px; }
+}
+
+@media (min-resolution: 1.45dppx) and (max-resolution: 1.549dppx) {
+  .tabane-fixed-emoji .tabane-fixed-emoji-button-glyph { font-size: 15.5px; left: 0.8px; }
+}
+
+.tabane-fixed-emoji .tabane-fixed-emoji-button--text {
+  font-size: 11px !important;
+  letter-spacing: -0.02em;
+}
+
+.tabane-fixed-emoji-button--busy {
+  opacity: 0.5;
+  cursor: progress !important;
+}
+
+.tabane-fixed-emoji-button--done {
+  background: rgba(43, 172, 118, 0.35) !important;
+}
+
+.tabane-fixed-emoji-button--failed {
+  background: rgba(224, 30, 90, 0.5) !important;
+}
+
+/* While the script drives the picker, it is not shown: it opens and closes within a moment. */
+html.tabane-fixed-emoji-working [data-qa="emoji-picker"] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

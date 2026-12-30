@@ -244,7 +244,7 @@ test('each message button is added and removed by its own setting, and does what
     await sleep(1500);
     const setting = (id) => `[data-path="messageButtons.${id}"]`;
     const toggles = `Array.from(document.querySelectorAll('[data-path^="messageButtons."]'), (input) => [input.dataset.path.split('.')[1], input.checked])`;
-    assert.deepEqual(await options.evaluate(toggles), [['link', true], ['markdown-link', false], ['open-tab', false], ['thread-link', true], ['code', false]]);
+    assert.deepEqual(await options.evaluate(toggles), [['link', true], ['markdown-link', false], ['open-tab', false], ['thread-link', true], ['code', false], ['bookmark', false], ['reminder', false]]);
 
     await openSlack();
     await page.evaluate(`document.addEventListener('tabane:copied', (event) => (window.__copied ??= []).push(event.detail))`);
@@ -355,4 +355,181 @@ test('each message button is added and removed by its own setting, and does what
 
     assert.deepEqual(consoleLines, []);
   }, MESSAGES_PAGE);
+});
+
+// A stand-in for the toolbar and the emoji picker of Slack's message pane. The toolbar exists
+// only while the message is hovered, as Slack's does. The picker is added to <body> when
+// "add_reaction" is pressed; typing in it lists cells after window.__delay ms from RESULTS, and a
+// pressed cell records the reaction and closes it. window.__mode breaks it: 'noinput' (no search
+// field), 'stuck' (a pressed cell does nothing).
+const REACTION_PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>stand-in</title></head><body style="margin:0">
+<div id="m1" data-qa="message_container" style="position:relative;margin:120px 300px;padding:20px;width:500px;height:60px;background:#eee">
+<span class="body">a message</span></div>
+<div id="m2" data-qa="message_container" style="position:relative;margin:0 300px;padding:20px;width:500px;height:60px;background:#ddd">
+<span class="body">the next message</span></div>
+<script>
+window.__reactions = [];
+window.__delay = 0;
+window.__mode = 'ok';
+const RESULTS = {
+  '+1': ['+1 emoji', '+1 all emoji'],
+  tada: ['flag sh emoji', 'tada emoji'],
+  sob: ['sob emoji'],
+  thinking_face: ['thinking face emoji'],
+  only_skin: ['only skin all emoji'],
+  nothing: [],
+};
+for (const msg of document.querySelectorAll('[data-qa="message_container"]')) {
+  msg.addEventListener('mouseenter', () => {
+    const box = document.createElement('div');
+    box.className = 'c-message_actions__container c-message__actions';
+    box.style.cssText = 'position:absolute;top:-16px;right:17px;z-index:1';
+    box.innerHTML = '<div class="c-message_actions__group" data-qa="message-actions" style="display:flex;width:328px;height:40px;background:#fff"><div class="c-message_actions__overflow_item"><button data-qa="add_reaction" style="width:32px;height:32px">+</button></div><div class="c-message_actions__overflow_item"><button data-qa="more_message_actions" style="width:32px;height:32px">...</button></div></div>';
+    box.querySelector('[data-qa="add_reaction"]').addEventListener('click', () => {
+      const picker = document.createElement('div');
+      picker.setAttribute('data-qa', 'emoji-picker');
+      picker.style.cssText = 'position:fixed;left:10px;top:10px;width:300px;height:200px;background:#fff';
+      if (window.__mode !== 'noinput') {
+        const input = document.createElement('input');
+        input.setAttribute('data-qa', 'emoji_picker_input');
+        input.addEventListener('input', () => setTimeout(() => {
+          picker.querySelector('.results')?.remove();
+          const list = document.createElement('div');
+          list.className = 'results';
+          for (const alt of RESULTS[input.value] ?? []) {
+            const cell = document.createElement('button');
+            cell.setAttribute('data-qa', 'emoji_list_item');
+            cell.innerHTML = '<img class="c-emoji" alt="' + alt + '">';
+            cell.addEventListener('click', () => {
+              if (window.__mode === 'stuck') return;
+              window.__reactions.push({ message: msg.id, alt });
+              picker.remove();
+            });
+            list.append(cell);
+          }
+          picker.append(list);
+        }, window.__delay));
+        picker.append(input);
+      }
+      document.addEventListener('keydown', (event) => event.key === 'Escape' && picker.remove());
+      document.body.append(picker);
+    });
+    msg.append(box);
+  });
+  msg.addEventListener('mouseleave', () => msg.querySelector('.c-message_actions__container')?.remove());
+}
+</script></body></html>`;
+
+test('the fixed emoji row is off by default, holds at most ten, survives the pointer crossing to it, and adds a reaction only through the picker', { skip, timeout: 120_000 }, async () => {
+  await withExtension(REPO, async ({ options, page, click, openSlack, consoleLines }) => {
+    await sleep(1500);
+    const input = '#fixed-emoji-input';
+    const setList = async (text) => {
+      await options.evaluate(`(() => { const el = document.querySelector('${input}'); el.value = ${JSON.stringify(text)}; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+      await sleep(800);
+    };
+    const rowNames = `Array.from(document.querySelectorAll('#m1 .tabane-fixed-emoji [data-tabane-fixed-emoji]'), (b) => b.dataset.tabaneFixedEmoji)`;
+    const state = `({ reactions: window.__reactions.map((r) => r.message + ':' + r.alt), pickers: document.querySelectorAll('[data-qa="emoji-picker"]').length })`;
+    const buttonState = (name) => `(() => { const b = document.querySelector('#m1 [data-tabane-fixed-emoji="${name}"]'); return { done: b.classList.contains('tabane-fixed-emoji-button--done'), failed: b.classList.contains('tabane-fixed-emoji-button--failed'), title: b.title }; })()`;
+    const hover = async (selector) => {
+      await page.hover(selector);
+      await sleep(500);
+    };
+
+    assert.equal(await options.evaluate(`document.querySelector('[data-path="fixedEmoji.enabled"]').checked`), false);
+    assert.equal(await options.evaluate(`document.querySelector('${input}').value`), '');
+
+    // Off: the toolbar has no row, whatever the list says.
+    await openSlack();
+    await hover('#m1 .body');
+    assert.equal(await page.evaluate('document.querySelectorAll(".tabane-fixed-emoji").length'), 0);
+    await setList(':+1: :tada:');
+    await hover('#m1 .body');
+    assert.equal(await page.evaluate('document.querySelectorAll(".tabane-fixed-emoji").length'), 0);
+
+    // On with nothing listed: no row. Twelve listed: the first ten, in order, and the options page says what was cut.
+    await options.evaluate(`document.querySelector('[data-path="fixedEmoji.enabled"]').click()`);
+    await sleep(700); // each change reads, then writes, all the settings: let one finish before the next
+    await setList('');
+    await sleep(400);
+    assert.equal(await page.evaluate('document.querySelectorAll(".tabane-fixed-emoji").length'), 0);
+    await setList('👍 🎉 :sob: a1 a2 a3 a4 a5 a6 a7 a8 a9 🦄');
+    assert.equal(await options.evaluate(`document.querySelector('${input}').value`), ':+1: :tada: :sob: :a1: :a2: :a3: :a4: :a5: :a6: :a7:');
+    assert.match(await options.evaluate(`document.getElementById('fixed-emoji-status').textContent`), /10 \/ 10 個.*2 個は使いません.*読み取れず外した: 🦄/);
+    await sleep(400);
+    assert.deepEqual(await page.evaluate(rowNames), ['+1', 'tada', 'sob', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7']);
+    const faces = await page.evaluate(`Array.from(document.querySelectorAll('#m1 [data-tabane-fixed-emoji]'), (b) => b.textContent).slice(0, 4)`);
+    assert.deepEqual(faces, ['👍', '🎉', '😭', 'a1']);
+    assert.equal(await page.evaluate(`document.querySelector('#m1 .tabane-fixed-emoji').getBoundingClientRect().height < 60`), true, 'ten fit on one line');
+
+    await setList(':+1: :tada: :thinking_face: :nothing: :only_skin: :sob:');
+    await sleep(400);
+    assert.deepEqual(await page.evaluate(rowNames), ['+1', 'tada', 'thinking_face', 'nothing', 'only_skin', 'sob']);
+
+    // The pointer goes from the toolbar to the row in small steps: the row stays, and so does the toolbar.
+    await hover('#m1 [data-qa="add_reaction"]');
+    const from = await page.centre('#m1 [data-qa="add_reaction"]');
+    const to = await page.centre('#m1 [data-tabane-fixed-emoji="tada"]');
+    for (let i = 1; i <= 20; i++) {
+      await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x + ((to.x - from.x) * i) / 20, y: from.y + ((to.y - from.y) * i) / 20 });
+      await sleep(30);
+      assert.equal(await page.evaluate('document.querySelectorAll("#m1 .tabane-fixed-emoji").length'), 1, `the row was gone at step ${i}`);
+    }
+
+    // Pressing one adds that reaction through the picker, which is closed afterwards.
+    await click('#m1 [data-tabane-fixed-emoji="tada"]');
+    assert.deepEqual(await page.evaluate(state), { reactions: ['m1:tada emoji'], pickers: 0 });
+    assert.equal((await page.evaluate(buttonState('tada'))).done, true);
+
+    // The row follows the pointer to another message, and adds the reaction to that one.
+    await hover('#m2 .body');
+    await click('#m2 [data-tabane-fixed-emoji="+1"]');
+    assert.deepEqual((await page.evaluate(state)).reactions, ['m1:tada emoji', 'm2:+1 emoji']);
+
+    // Pressed twice at once while the picker is slow: one reaction, not two.
+    await page.evaluate('window.__delay = 700');
+    await hover('#m1 .body');
+    await page.click('#m1 [data-tabane-fixed-emoji="sob"]');
+    await page.click('#m1 [data-tabane-fixed-emoji="sob"]');
+    await page.click('#m1 [data-tabane-fixed-emoji="tada"]');
+    await sleep(2500);
+    assert.deepEqual((await page.evaluate(state)).reactions, ['m1:tada emoji', 'm2:+1 emoji', 'm1:sob emoji']);
+    await page.evaluate('window.__delay = 0');
+
+    // When a step fails nothing is added, the picker is closed, and the button says why.
+    const before = (await page.evaluate(state)).reactions;
+    const fails = async (name, reason) => {
+      await hover('#m1 .body');
+      await click(`#m1 [data-tabane-fixed-emoji="${name}"]`);
+      // The script gives a step up to 2.5 s before it fails; the red lasts 2.5 s after that.
+      let result = await page.evaluate(buttonState(name));
+      for (let waited = 0; !result.failed && waited < 4000; waited += 250) {
+        await sleep(250);
+        result = await page.evaluate(buttonState(name));
+      }
+      assert.equal(result.failed, true, `${name} did not show a failure`);
+      assert.match(result.title, reason, name);
+      assert.deepEqual(await page.evaluate(state), { reactions: before, pickers: 0 }, name);
+    };
+    await fails('nothing', /:nothing:.*見つかりません/); // the picker finds no such emoji
+    await fails('only_skin', /:only_skin:.*見つかりません/); // it finds only a skin tone variant: not pressed in its place
+    await page.evaluate("window.__mode = 'stuck'");
+    await fails('sob', /閉じませんでした/); // a pressed cell that does nothing
+    await page.evaluate("window.__mode = 'noinput'");
+    await fails('sob', /検索欄が見つかりません/);
+    await page.evaluate("window.__mode = 'ok'");
+
+    // And it works again afterwards.
+    await hover('#m1 .body');
+    await click('#m1 [data-tabane-fixed-emoji="sob"]');
+    assert.deepEqual((await page.evaluate(state)).reactions, [...before, 'm1:sob emoji']);
+
+    // Switched off, the row goes at once.
+    await options.evaluate(`document.querySelector('[data-path="fixedEmoji.enabled"]').click()`);
+    await sleep(800);
+    assert.equal(await page.evaluate('document.querySelectorAll(".tabane-fixed-emoji").length'), 0);
+
+    assert.ok(consoleLines.every((line) => /^warning: \[tabane\] could not add :(nothing|only_skin|sob):/.test(line)), consoleLines.join('\n'));
+    assert.equal(consoleLines.length, 4);
+  }, REACTION_PAGE);
 });

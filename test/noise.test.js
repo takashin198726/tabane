@@ -36,3 +36,14 @@ test('the starred drop-zone hint is noise', () => {
   assert.equal(classifyNoise({ className: 'banner__kYRUH', text: '重要なアイテムをここにドラッグ＆ドロップします' }), 'hint');
   assert.equal(classifyNoise({ className: 'banner__kYRUH', text: 'Drag and drop important stuff here' }), 'hint');
 });
+
+test('src/noise.css hides what each fixed rule names, under the rule\'s class', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = (await readFile(new URL('../src/noise.css', import.meta.url), 'utf8')).replace(/\s+/g, ' ');
+  for (const rule of NOISE_RULES) {
+    const selectors = rule.selector.split(',').map((part) => `html.tabane-hide-${rule.id} ${part.trim()}`);
+    for (const selector of selectors) {
+      assert.ok(css.includes(selector), `src/noise.css lacks "${selector}"`);
+    }
+  }
+});
