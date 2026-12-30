@@ -61,15 +61,32 @@
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   const url = (path) => chrome.runtime.getURL(path);
-  const [{ savedItemState, BOOKMARK_MESSAGES, waitFor, createLock }, { loadSettings, watchSettings }] = await Promise.all([
+  const [{ savedItemState, BOOKMARK_MESSAGES, waitFor, createLock }, { acquire }, { loadSettings, watchSettings }] = await Promise.all([
     import(url('src/lib/bookmarks.js')),
+    import(url('src/lib/exclusive.js')),
     import(url('src/lib/settings.js')),
   ]);
 
   let settings = await loadSettings();
   const hoverOn = () => settings.messageButtons.bookmark === true;
   const railOn = () => settings.bookmarks.rail === true;
-  const lock = createLock();
+  const ownLock = createLock();
+  // Also one at a time with the fixed emoji row, which drives Slack's emoji picker: see
+  // src/lib/exclusive.js. The one turned away gets 'busy' and nothing is pressed.
+  const lock = {
+    run: (task) =>
+      ownLock.run(async () => {
+        const release = acquire(document.documentElement, 'bookmarks');
+        if (!release) {
+          return 'busy';
+        }
+        try {
+          return await task();
+        } finally {
+          release();
+        }
+      }),
+  };
 
   // ---- telling the user -------------------------------------------------------------------
 

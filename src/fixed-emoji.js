@@ -38,8 +38,9 @@
   const POLL_MS = 50;
 
   const url = (path) => chrome.runtime.getURL(path);
-  const [{ parseFixedEmoji, emojiFace, isPickerCell }, { loadSettings, watchSettings }] = await Promise.all([
+  const [{ parseFixedEmoji, emojiFace, isPickerCell }, { acquire }, { loadSettings, watchSettings }] = await Promise.all([
     import(url('src/lib/fixed-emoji.js')),
+    import(url('src/lib/exclusive.js')),
     import(url('src/lib/settings.js')),
   ]);
 
@@ -151,6 +152,14 @@
     if (!event.isTrusted || busy) {
       return;
     }
+    // Another feature (the bookmark buttons) may be driving a Slack popover: opening the picker
+    // now would close its menu under it. Turn this press away, as a failed step is: nothing is
+    // pressed and the button says why.
+    const release = acquire(document.documentElement, 'fixed-emoji');
+    if (!release) {
+      showResult(button, false, 'ブックマークの操作が終わるまでお待ちください');
+      return;
+    }
     busy = true;
     clearResult(button);
     button.classList.add(CLASS.busy);
@@ -165,6 +174,7 @@
     } finally {
       document.documentElement.classList.remove(CLASS.working);
       busy = false;
+      release();
     }
   }
 

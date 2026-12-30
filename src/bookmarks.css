@@ -12,9 +12,11 @@
   color: #e01e5a !important;
 }
 
-/* While the extension presses an item in Slack's menu, the menu is neither seen nor hit. */
-html.tabane-bookmarks-hide-menu .ReactModal__Overlay:has([data-qa="menu_items"]),
-html.tabane-bookmarks-hide-menu .ReactModal__Content:has([data-qa="menu_items"]) {
+/* While the extension presses an item in Slack's menu, the menu is neither seen nor hit. A
+   popover that holds the emoji picker is left alone, whatever menu the picker has inside it
+   (skin tones): the picker is the fixed emoji row's to hide (src/fixed-emoji.css). */
+html.tabane-bookmarks-hide-menu .ReactModal__Overlay:has([data-qa="menu_items"]):not(:has([data-qa="emoji-picker"])),
+html.tabane-bookmarks-hide-menu .ReactModal__Content:has([data-qa="menu_items"]):not(:has([data-qa="emoji-picker"])) {
   opacity: 0 !important;
   pointer-events: none !important;
 }
