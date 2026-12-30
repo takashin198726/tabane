@@ -67,7 +67,7 @@ test('each message button is added and removed by its own setting, and does what
     await sleep(1500);
     const setting = (id) => `[data-path="messageButtons.${id}"]`;
     const toggles = `Array.from(document.querySelectorAll('[data-path^="messageButtons."]'), (input) => [input.dataset.path.split('.')[1], input.checked])`;
-    assert.deepEqual(await options.evaluate(toggles), [['link', true], ['open-tab', false], ['thread-link', true], ['bookmark', false], ['reminder', false]]);
+    assert.deepEqual(await options.evaluate(toggles), [['link', true], ['open-tab', false], ['bookmark', false], ['reminder', false], ['thread-link', true]]);
 
     await openSlack();
     await page.evaluate(`document.addEventListener('tabane:copied', (event) => (window.__copied ??= []).push(event.detail))`);

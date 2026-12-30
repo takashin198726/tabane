@@ -1,4 +1,4 @@
-// Every feature has one switch: a boolean in the settings, one checkbox in the options page,
+// Every feature has one switch: a boolean in the settings, one switch in the options page,
 // and a content script that reads it. A feature added without its row in FEATURES, or a row
 // without any of the three, fails here.
 import assert from 'node:assert/strict';
@@ -38,12 +38,28 @@ test('every feature has exactly one switch in the settings, and every switch bel
   assert.deepEqual(booleanPaths(DEFAULTS).sort(), [...settingPaths].sort());
 });
 
-test('every switch has exactly one checkbox, with a label, in the options page', () => {
+test('every switch has exactly one control in the options page, with its own name and description', () => {
   const html = read('options/options.html');
-  const inputs = [...html.matchAll(/<input\b[^>]*type="checkbox"[^>]*>/g)].map(([tag]) => tag.match(/data-path="([^"]+)"/)?.[1]);
-  assert.deepEqual([...inputs].sort(), [...settingPaths].sort());
-  const labelled = [...html.matchAll(/<label[^>]*><input type="checkbox" data-path="([^"]+)"[^>]*>\s*[^<\s][^<]*<\/label>/g)].map(([, path]) => path);
-  assert.deepEqual(labelled.sort(), [...settingPaths].sort());
+  const inputs = [...html.matchAll(/<input\b[^>]*type="checkbox"[^>]*>/g)].map(([tag]) => tag);
+  assert.deepEqual(inputs.map((tag) => tag.match(/data-path="([^"]+)"/)?.[1]).sort(), [...settingPaths].sort());
+  // The text of the one element with this id, without the tags inside it.
+  const textOf = (id) => {
+    const found = [...html.matchAll(new RegExp(`<span\\b[^>]*\\bid="${id}"[^>]*>((?:<code>[^<]*</code>|[^<])*)</span>`, 'g'))];
+    assert.equal(found.length, 1, `one element with id ${id}`);
+    return found[0][1].replace(/<[^>]+>/g, '').trim();
+  };
+  const names = inputs.map((tag) => {
+    assert.match(tag, /role="switch"/);
+    const [name, description] = ['aria-labelledby', 'aria-describedby'].map((attribute) => {
+      const id = tag.match(new RegExp(`${attribute}="([^" ]+)"`))?.[1];
+      assert.ok(id, `${attribute} on ${tag}`);
+      return textOf(id);
+    });
+    assert.ok(name, tag);
+    assert.ok(description, tag);
+    return name;
+  });
+  assert.equal(new Set(names).size, names.length, 'no two switches share a name');
   assert.equal(html.includes('常時 ON'), false);
 });
 

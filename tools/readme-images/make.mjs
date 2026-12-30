@@ -168,6 +168,9 @@ async function main() {
       const optionsCamera = await camera(options, { width: 760, height: 900 });
       const height = await options.evaluate('document.documentElement.scrollHeight');
       await options.send('Emulation.setDeviceMetricsOverride', { width: 760, height, deviceScaleFactor: 2, mobile: false });
+      // The page follows the machine's theme; the README shows the light one, like the rest.
+      await options.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+      await sleep(500);
       save('options.png', await optionsCamera.shot());
   });
   mkdirSync(out, { recursive: true });
