@@ -37,28 +37,48 @@
   line-height: 16px !important;
 }
 
-/* The glyph is drawn at 64px and scaled down. Asked for 16px, Apple Color Emoji comes out 20px
-   wide on a 1x screen (the font snaps to a bigger bitmap size), against the 16px of Slack's
-   emoji images, and 16px on a 2x screen. Drawn large and scaled, the ink is 15-16px on a 1x
-   screen (scale .22) and 16px on a 2x screen (scale .25); the scale that gives 16 differs
-   because the bitmap is snapped to the device pixels. The negative margin makes the layout box
-   16x16 while the scaled box stays centred on it. */
+/* The glyph's size is chosen per screen density, so that the emoji is drawn 16px across like
+   Slack's 16x16 emoji images. Asked for 16px, Apple Color Emoji comes out 20px across on a 1x
+   screen, 17.6px at 1.25x and 18px at 1.2x: the font snaps to a larger bitmap size and only
+   reaches 16px at 1.5x and above. Below that the font-size that gives 16px was measured per
+   density (sizes in the table below; the ink is within 1px of 16 for every density between 1x
+   and 3x). An earlier version drew the glyph at 64px and scaled it down by transform; that
+   put the ink off-centre and against the edge of the 16px content box, and a user's screen
+   showed it cut off at the right. A plain font-size has no scaled box to overflow or clip.
+   density   1.0   1.2   1.3   1.4   1.5   1.6+
+   font-size 13    12.8  13.5  15    15.5  16
+   The bitmap is not centred in its advance (about 1.25em), so `left` moves the ink to the middle
+   of the 16px box. */
 .tabane-fixed-emoji .tabane-fixed-emoji-button-glyph {
   display: block;
   flex: none;
-  width: 64px;
-  height: 64px;
-  margin: -24px;
-  font-size: 64px;
-  line-height: 64px;
+  width: 48px; /* the glyph is 16-20px wide: text wider than its box starts at the box's left edge */
+  margin: 0 -16px; /* instead of being centred, so the box is wider and takes the 16px back */
+  position: relative;
+  left: 1.2px; /* the bitmap sits about 1.2px left of centre in its advance at 1.6x and above */
+  font-size: 16px;
+  line-height: 16px;
   text-align: center;
-  transform: scale(0.25);
 }
 
-@media (max-resolution: 1.49dppx) {
-  .tabane-fixed-emoji .tabane-fixed-emoji-button-glyph {
-    transform: scale(0.22);
-  }
+@media (max-resolution: 1.149dppx) {
+  .tabane-fixed-emoji .tabane-fixed-emoji-button-glyph { font-size: 13px; left: 0; }
+}
+
+@media (min-resolution: 1.15dppx) and (max-resolution: 1.279dppx) {
+  .tabane-fixed-emoji .tabane-fixed-emoji-button-glyph { font-size: 12.8px; left: 0; }
+}
+
+@media (min-resolution: 1.28dppx) and (max-resolution: 1.349dppx) {
+  .tabane-fixed-emoji .tabane-fixed-emoji-button-glyph { font-size: 13.5px; left: 0; }
+}
+
+@media (min-resolution: 1.35dppx) and (max-resolution: 1.449dppx) {
+  .tabane-fixed-emoji .tabane-fixed-emoji-button-glyph { font-size: 15px; left: 0.6px; }
+}
+
+@media (min-resolution: 1.45dppx) and (max-resolution: 1.549dppx) {
+  .tabane-fixed-emoji .tabane-fixed-emoji-button-glyph { font-size: 15.5px; left: 0.8px; }
 }
 
 .tabane-fixed-emoji .tabane-fixed-emoji-button--text {

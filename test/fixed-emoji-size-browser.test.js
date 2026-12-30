@@ -58,7 +58,7 @@ const MEASURE = `(() => {
 })()`;
 
 // The width and height of the painted (non-white) pixels inside each of our buttons.
-const INK = (png, scale) => `(async () => {
+const INK = (png, scale, across = false) => `(async () => {
   const bytes = Uint8Array.from(atob(${JSON.stringify(png)}), (c) => c.charCodeAt(0));
   const bmp = await createImageBitmap(new Blob([bytes]));
   const canvas = document.createElement('canvas');
@@ -75,9 +75,47 @@ const INK = (png, scale) => `(async () => {
       const i = (y * w + x) * 4;
       if (d[i] < 200 || d[i + 1] < 200 || d[i + 2] < 200) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); }
     }
+    if (${across}) return right < 0 ? [0, 0] : [left / ${scale}, (right + 1) / ${scale}];
     return right < 0 ? [0, 0] : [(right - left + 1) / ${scale}, (bottom - top + 1) / ${scale}];
   });
 })()`;
+
+// Where the painted pixels of each button start and end across, in CSS px from the button's left edge.
+
+// Every emoji must be drawn whole inside the 16px content box of its button (8px to 24px across).
+// A user's 1x screen showed 👍 and 👀 cut off straight at their right edge, so this draws the row
+// twice, once as it is and once with everything outside the content box clipped away, and asks
+// for the same painted pixels both times. It covers 👀 (symmetric) and 👍 (drawn to the right edge).
+test('no fixed emoji is cut off by its button, at any screen density', { skip, timeout: 120_000 }, async () => {
+  await withBrowser({ binary: BROWSER, extensionDir: REPO }, async ({ open }) => {
+    const page = await open('about:blank');
+    await page.answer('https://stand-in.test/*', (url) => (url === SLACK_URL ? PAGE : null));
+    await page.navigate(SLACK_URL);
+    await sleep(1500);
+    const shot = async (scale) => {
+      await page.send('Emulation.setDeviceMetricsOverride', { width: 800, height: 400, deviceScaleFactor: scale, mobile: false });
+      await sleep(300);
+      const { result: { data } } = await page.send('Page.captureScreenshot', { format: 'png' });
+      return page.evaluate(INK(data, scale, true));
+    };
+    const clipped = [];
+    for (const scale of [1, 1.1, 1.2, 1.25, 1.3, 1.4, 1.5, 1.6, 2]) {
+      const whole = await shot(scale);
+      await page.evaluate(`(() => { const s = document.createElement('style'); s.id = 'clip'; s.textContent = '#row button { clip-path: inset(0 7px 0 7px) !important; }'; document.head.append(s); })()`);
+      const cut = await shot(scale);
+      await page.evaluate(`document.querySelector('#clip').remove()`);
+      const spans = whole.filter((_, i) => FACES[i] !== 'ab');
+      const centre = spans.reduce((sum, [l, r]) => sum + (l + r) / 2, 0) / spans.length;
+      if (Math.abs(centre - 16) > 1) clipped.push(`${scale}x: the emoji are centred ${centre.toFixed(1)}px across their 32px button, expected 16`);
+      FACES.forEach((face, i) => {
+        if (face === 'ab') return;
+        const [l, r] = whole[i], [cl, cr] = cut[i];
+        if (Math.abs(l - cl) > 0.5 || Math.abs(r - cr) > 0.5) clipped.push(`${scale}x ${face}: painted ${l}..${r}px, ${cl}..${cr}px inside the 7..25px box (the 8..24px content box and 1px for anti-aliasing)`);
+      });
+    }
+    assert.deepEqual(clipped, [], 'emoji reach past the content box');
+  });
+});
 
 test('the fixed emoji buttons are the size of Slack\'s own reaction buttons, and ten fit on one line', { skip, timeout: 60_000 }, async () => {
   await withBrowser({ binary: BROWSER, extensionDir: REPO }, async ({ open }) => {
@@ -101,7 +139,7 @@ test('the fixed emoji buttons are the size of Slack\'s own reaction buttons, and
     // The drawn emoji, not the box: the ink of the glyph, measured in a screenshot, is the size
     // of Slack's 16x16 emoji image (16px) on a 1x and a 2x screen. Apple Color Emoji asked for
     // 16px comes out 20px wide on a 1x screen, which is what a font-size check cannot see.
-    for (const scale of [1, 2]) {
+    for (const scale of [1, 1.1, 1.2, 1.25, 1.3, 1.4, 1.5, 1.6, 1.75, 2]) {
       await page.send('Emulation.setDeviceMetricsOverride', { width: 800, height: 400, deviceScaleFactor: scale, mobile: false });
       await sleep(400);
       const { result: { data } } = await page.send('Page.captureScreenshot', { format: 'png' });
