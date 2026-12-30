@@ -196,8 +196,8 @@
       button.setAttribute('aria-label', button.dataset.label);
       const face = emojiFace(name);
       if (face.glyph) {
-        // Drawn large and scaled down (see the CSS): at small sizes Apple Color Emoji is
-        // drawn up to 25% larger than its font-size.
+        // A span, so the CSS can size and centre the glyph itself: at small sizes Apple Color
+        // Emoji is drawn up to 25% larger than its font-size.
         const glyph = document.createElement('span');
         glyph.className = `${CLASS.button}-glyph`;
         glyph.textContent = face.glyph;
@@ -214,6 +214,26 @@
     return row;
   }
 
+  // Copies the toolbar's position, width and edge colours onto its box, for the row to use (see the
+  // CSS). The colours are read once, before the row exists: with a row present the toolbar's own
+  // box-shadow is the one the CSS here sets, which has no soft shadow to read.
+  function matchLook(box, bar, readColours) {
+    box.style.setProperty('--tabane-bar-left', `${bar.offsetLeft}px`);
+    box.style.setProperty('--tabane-bar-width', `${bar.offsetWidth}px`);
+    if (readColours) {
+      const [ring, soft] = getComputedStyle(bar).boxShadow.match(/rgba?\([^)]*\)/g) ?? [];
+      if (ring) box.style.setProperty('--tabane-ring', ring);
+      if (soft) box.style.setProperty('--tabane-soft', soft);
+    }
+  }
+
+  const barResize = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const box = target.parentElement;
+      if (box && box.querySelector(`:scope > .${CLASS.row}`)) matchLook(box, target, false);
+    }
+  });
+
   // Makes the box hold the row the settings call for: none, or one with the names in order.
   function sync(box) {
     const names = wanted();
@@ -222,7 +242,15 @@
       row?.remove();
     } else if (!row || row.dataset.names !== names.join(' ')) {
       row?.remove();
-      box.append(makeRow(box, names));
+      const bar = box.querySelector(`:scope > ${SELECTORS.actionsGroup}`);
+      const next = makeRow(box, names);
+      if (bar) {
+        matchLook(box, bar, !box.style.getPropertyValue('--tabane-ring') && !row);
+        barResize.observe(bar);
+        // The CSS opens the toolbar's bottom edge only once the colours are known.
+        if (box.style.getPropertyValue('--tabane-ring')) next.dataset.look = '1';
+      }
+      box.append(next);
     }
   }
 

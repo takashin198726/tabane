@@ -1,20 +1,46 @@
-/* The fixed emoji row: a second bar under Slack's hover toolbar, right-aligned with it. It sits in
-   the toolbar's box, so it is shown and hidden with the toolbar. The wrapper's transparent top
-   padding is the gap between the two bars; being part of the wrapper, the pointer crossing it
-   never leaves the toolbar's box. */
+/* The fixed emoji row: a second line of Slack's hover toolbar, not a second toolbar. It is as wide
+   as the toolbar and starts at its left edge, so its first emoji is under the toolbar's first
+   button; it touches the toolbar with no gap, and the two share one outline: the toolbar loses its
+   bottom corners and bottom edge while a row is under it, and the row has no top edge. Ten buttons
+   fill the toolbar's width exactly (4 + 10 x 32 + 4 = 328px); in a narrower toolbar, such as the
+   thread pane's, the buttons wrap onto another line inside the same outline, so the row never runs
+   out past the pane's edge.
+   The row sits in the toolbar's box, so it is shown and hidden with the toolbar, and the pointer
+   never leaves the box moving down into it. fixed-emoji.js sets --tabane-bar-left and
+   --tabane-bar-width from the toolbar and --tabane-ring and --tabane-soft from its box-shadow, so
+   the colours are Slack's own, in the light and the dark theme. */
 .tabane-fixed-emoji {
   position: absolute;
   top: 100%;
-  right: 0;
-  padding-top: 4px;
-  width: max-content;
-  max-width: 336px; /* ten buttons of 32px plus padding: one line, never two */
+  left: var(--tabane-bar-left, 0);
+  width: var(--tabane-bar-width, max-content);
+  box-sizing: border-box;
 }
 
 .tabane-fixed-emoji > .c-message_actions__group {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0; /* Slack's group rule gives the toolbar an 8px left margin */
+  border-radius: 0 0 12px 12px;
+  box-shadow:
+    1px 0 0 0 var(--tabane-ring, transparent),
+    -1px 0 0 0 var(--tabane-ring, transparent),
+    0 1px 0 0 var(--tabane-ring, transparent),
+    0 1px 2px 0 var(--tabane-soft, transparent);
+}
+
+/* Only while a row is under it, and only with the colours read from Slack, the toolbar is open at
+   the bottom. With the feature off there is no row and Slack's toolbar is untouched. */
+.c-message_actions__container:has(> .tabane-fixed-emoji[data-look]) > [data-qa="message-actions"] {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  box-shadow:
+    1px 0 0 0 var(--tabane-ring),
+    -1px 0 0 0 var(--tabane-ring),
+    0 -1px 0 0 var(--tabane-ring);
 }
 
 /* The box of Slack's own one-click reaction buttons: 32x32, padding 4px 8px, radius 8px, the

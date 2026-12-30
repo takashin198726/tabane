@@ -384,7 +384,7 @@ for (const msg of document.querySelectorAll('[data-qa="message_container"]')) {
     const box = document.createElement('div');
     box.className = 'c-message_actions__container c-message__actions';
     box.style.cssText = 'position:absolute;top:-16px;right:17px;z-index:1';
-    box.innerHTML = '<div class="c-message_actions__group" data-qa="message-actions" style="display:flex;height:40px;background:#fff"><div class="c-message_actions__overflow_item"><button data-qa="add_reaction" style="width:32px;height:32px">+</button></div><div class="c-message_actions__overflow_item"><button data-qa="more_message_actions" style="width:32px;height:32px">...</button></div></div>';
+    box.innerHTML = '<div class="c-message_actions__group" data-qa="message-actions" style="display:flex;width:328px;height:40px;background:#fff"><div class="c-message_actions__overflow_item"><button data-qa="add_reaction" style="width:32px;height:32px">+</button></div><div class="c-message_actions__overflow_item"><button data-qa="more_message_actions" style="width:32px;height:32px">...</button></div></div>';
     box.querySelector('[data-qa="add_reaction"]').addEventListener('click', () => {
       const picker = document.createElement('div');
       picker.setAttribute('data-qa', 'emoji-picker');
