@@ -154,6 +154,9 @@ node tools/readme-images/make.mjs --browser "<Chrome for Testing binary>"
 at runtime (row reuse, appending a channel, workspace switch, unread bold), for checking the DOM
 layer without loading the extension.
 
+To release a version, add a `## [x.y.z] - YYYY-MM-DD` heading to [CHANGELOG.md](CHANGELOG.md) and set the same
+`version` in `manifest.json` and `package.json` (`test/version.test.js` fails when they differ).
+
 ## Roadmap
 
 Candidate features and the reasoning behind them are in

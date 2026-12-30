@@ -141,6 +141,9 @@ node tools/readme-images/make.mjs --browser "<Chrome for Testing binary>"
 チャンネル追加・ワークスペース切替・未読の太字）をボタンで再現できます。拡張を読み込まずに
 DOM 層を確認する用途です。
 
+版を上げるときは、[CHANGELOG.md](CHANGELOG.md) に `## [x.y.z] - YYYY-MM-DD` の見出しを足し、
+`manifest.json` と `package.json` の `version` を同じ値にします（ずれると `test/version.test.js` が落ちます）。
+
 ## ロードマップ
 
 機能候補と選定理由は [docs/feature-candidates.md](docs/feature-candidates.md) にまとめています。
