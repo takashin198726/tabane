@@ -62,6 +62,54 @@ const PIXELS = (png, scale, points) => `(async () => {
   return ${JSON.stringify(points)}.map(([x, y]) => Array.from(ctx.getImageData(Math.round(x * ${scale}), Math.round(y * ${scale}), 1, 1).data.slice(0, 3)));
 })()`;
 
+// How much is painted inside the button with the given emoji name, and inside a copy of that button
+// placed where nothing clips it (the copy is the same element with the same classes, so the same
+// size, scale and position of the glyph in it, but with overflow visible and room all round). A
+// glyph the real button cuts off has less painted in it than the same glyph left whole.
+const MAKE_REFERENCE = (name) => `(() => {
+  const real = document.querySelector('#m1 [data-tabane-fixed-emoji="${name}"]');
+  document.querySelectorAll('.reference').forEach((el) => el.remove());
+  const holder = document.createElement('div');
+  holder.className = 'tabane-fixed-emoji reference';
+  holder.style.cssText = 'position:fixed;left:900px;top:300px;width:200px;height:100px;background:' + getComputedStyle(real.closest('[data-qa="message-actions"]') ?? document.body).backgroundColor;
+  const copy = real.cloneNode(true);
+  copy.dataset.tabaneFixedEmoji = '${name}-reference';
+  copy.style.setProperty('overflow', 'visible', 'important');
+  copy.style.margin = '30px';
+  holder.append(copy);
+  document.body.append(holder);
+})()`;
+
+const PAINTED = (png, scale, name) => `(async () => {
+  const bytes = Uint8Array.from(atob(${JSON.stringify(png)}), (c) => c.charCodeAt(0));
+  const bmp = await createImageBitmap(new Blob([bytes]));
+  const canvas = document.createElement('canvas');
+  canvas.width = bmp.width;
+  canvas.height = bmp.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(bmp, 0, 0);
+  const count = (selector, grow) => {
+    const box = document.querySelector(selector).getBoundingClientRect();
+    const x0 = Math.round((box.left - grow) * ${scale}), y0 = Math.round((box.top - grow) * ${scale});
+    const w = Math.round((box.width + 2 * grow) * ${scale}), h = Math.round((box.height + 2 * grow) * ${scale});
+    const d = ctx.getImageData(x0, y0, w, h).data;
+    const bg = [d[0], d[1], d[2]];
+    let n = 0, first = w, last = -1;
+    const columns = new Array(w).fill(0);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) > 60) { n++; columns[x]++; first = Math.min(first, x); last = Math.max(last, x); }
+    }
+    // The painted pixels left and right of the middle of what is painted.
+    const mid = (first + last) / 2;
+    let leftHalf = 0, rightHalf = 0;
+    columns.forEach((c, x) => { if (x < mid) leftHalf += c; else rightHalf += c; });
+    return { area: n / ${scale} / ${scale}, leftHalf, rightHalf };
+  };
+  const real = count('#m1 [data-tabane-fixed-emoji="${name}"]', 0);
+  return { real: real.area, whole: count('[data-tabane-fixed-emoji="${name}-reference"]', 0).area, leftHalf: real.leftHalf, rightHalf: real.rightHalf };
+})()`;
+
 const LAYOUT = `(() => {
   const rect = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
   const bar = document.querySelector('#m1 [data-qa="message-actions"]');
@@ -99,7 +147,7 @@ test('the fixed emoji row is the second line of the toolbar: same left edge, sam
 
     // The toolbar as Slack draws it, with the feature off, in both themes.
     const off = {};
-    for (const theme of ['light', 'dark']) {
+    for (const theme of ['dark', 'light']) {
       await visit(`?theme=${theme}`);
       await hover();
       off[theme] = (await page.evaluate(LAYOUT)).barLook;
@@ -110,14 +158,32 @@ test('the fixed emoji row is the second line of the toolbar: same left edge, sam
     await options.evaluate(`(() => { const el = document.querySelector('#fixed-emoji-input'); el.value = ${JSON.stringify(NAMES)}; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await sleep(900);
 
-    for (const theme of ['light', 'dark']) {
-      for (const scale of [1, 2]) {
+    for (const theme of ['dark', 'light']) {
+      for (const scale of [1, 1.25, 2]) {
         await visit(`?theme=${theme}`);
         await page.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 600, deviceScaleFactor: scale, mobile: false });
         await hover();
         const l = await page.evaluate(LAYOUT);
         const label = `${theme} ${scale}x`;
         assert.ok(l.row, `${label}: the row is there`);
+        const { result: { data } } = await page.send('Page.captureScreenshot', { format: 'png' });
+        // Cut off or whole: the same glyph in a copy of its button that nothing clips, against the
+        // real button. (The real button is 32px wide, the copy has room all round.)
+        for (const name of ['eyes', 'raised_hands', 'tada', '+1']) {
+          // A screenshot at a fractional density can resize the page and drop the hover: hover afresh.
+          await page.hover('body');
+          await sleep(200);
+          await hover();
+          await page.evaluate(MAKE_REFERENCE(name));
+          const { result: { data: shot } } = await page.send('Page.captureScreenshot', { format: 'png' });
+          const area = await page.evaluate(PAINTED(shot, scale, name));
+          if (name === 'eyes') {
+            // 👀 is left-right symmetric (and so, near enough, is the cut it gets when a box edge
+            // takes half of the right eye): the two halves of what is painted must match.
+            assert.ok(area.rightHalf >= area.leftHalf * 0.75 && area.rightHalf <= area.leftHalf * 1.33, `${label}: 👀 is cut off: ${area.leftHalf} painted pixels left of its middle, ${area.rightHalf} right of it`);
+          }
+          assert.ok(area.real >= area.whole * 0.93, `${label}: :${name}: is cut off by its button: ${area.real.toFixed(0)} painted px against ${area.whole.toFixed(0)} when nothing clips it`);
+        }
         near(l.firstEmoji.left, l.firstNative.left, `${label}: the first emoji is at the toolbar's first button's x`, 0);
         near(l.row.left, l.bar.left, `${label}: the row starts at the toolbar's left edge`);
         near(l.row.width, l.bar.width, `${label}: the row is as wide as the toolbar`);
@@ -128,7 +194,6 @@ test('the fixed emoji row is the second line of the toolbar: same left edge, sam
 
         // The painted joint: the page's colour must not show between the two, and the ring on the
         // left and right edges must run unbroken across the joint.
-        const { result: { data } } = await page.send('Page.captureScreenshot', { format: 'png' });
         const joint = l.bar.bottom;
         const mid = l.bar.left + l.bar.width / 2 + 3; // between two buttons' columns, on plain background
         const fill = (await page.evaluate(PIXELS(data, scale, [[mid, l.bar.top + 3]])))[0];
@@ -157,7 +222,7 @@ test('the fixed emoji row is the second line of the toolbar: same left edge, sam
     // Off again: Slack's toolbar is exactly as it was before the feature was ever on.
     await options.evaluate(`document.querySelector('[data-path="fixedEmoji.enabled"]').click()`);
     await sleep(900);
-    for (const theme of ['light', 'dark']) {
+    for (const theme of ['dark', 'light']) {
       await visit(`?theme=${theme}`);
       await hover();
       const l = await page.evaluate(LAYOUT);
